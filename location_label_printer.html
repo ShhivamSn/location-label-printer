@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Location Labels — 4×3 Direct Print</title>
+<style>
+  :root{
+    --floor:#D6DCE5;      /* classic windows blue-gray */
+    --steel:#3E4C5E;      /* slate */
+    --ink:#0B2545;        /* classic navy */
+    --stock:#FFFFFF;      /* label stock */
+    --beam:#1F5C99;       /* classic office blue */
+    --beam-dark:#123F6E;
+    --alert:#A6291F;
+    --ok:#215C3E;
+    --line:#AFBBC8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--floor);
+    color:var(--ink);
+    font:14px/1.45 system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .mono{font-family:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",monospace}
+
+  /* ============ APP CHROME ============ */
+  #app{max-width:none;width:100%;margin:0;padding:16px 28px 60px}
+  header.top{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:var(--ink);color:#fff;border-radius:3px;
+    padding:14px 20px;margin-bottom:18px;
+    border-bottom:4px solid var(--beam);
+  }
+  .mark{
+    width:34px;height:34px;border-radius:2px;background:var(--beam);
+    display:grid;place-items:center;flex:none;
+  }
+  .mark svg{width:20px;height:20px;fill:var(--ink)}
+  header.top h1{
+    font-size:17px;margin:0;letter-spacing:.10em;text-transform:uppercase;font-weight:800;
+  }
+  header.top .sub{color:#B8BBC0;font-size:12px;letter-spacing:.03em}
+  header.top .spacer{flex:1}
+  .toplinks{display:flex;gap:8px;flex-wrap:wrap}
+  .toplinks button{
+    background:transparent;color:#DDD;border:1px solid #565A61;border-radius:2px;
+    padding:6px 11px;font:600 12px system-ui;cursor:pointer;letter-spacing:.03em;
+  }
+  .toplinks button:hover{border-color:var(--beam);color:#fff}
+  #btnBtw{background:var(--beam);border-color:var(--beam-dark);color:#fff;font-weight:800}
+  #btnBtw:hover{background:var(--beam-dark)}
+
+  .grid{display:grid;grid-template-columns:460px 1fr;gap:22px;align-items:start}
+  @media(max-width:1020px){.grid{grid-template-columns:1fr}}
+
+  .panel{background:var(--stock);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+  .beamhead{
+    background:var(--beam);color:#fff;
+    display:flex;align-items:center;gap:10px;padding:9px 14px;
+  }
+  .beamhead .step{
+    background:var(--ink);color:var(--beam);font:800 13px/1 ui-monospace,Consolas,monospace;
+    width:22px;height:22px;border-radius:2px;display:grid;place-items:center;flex:none;
+  }
+  .beamhead h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+  .beamhead .hint{margin-left:auto;font-size:11px;font-weight:600;color:#EAF0F8;opacity:.9}
+  .pbody{padding:16px}
+
+  /* ---- form bits ---- */
+  label.f{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin:0 0 4px}
+  input[type=text],input[type=number],select{
+    width:100%;border:1px solid var(--line);border-radius:2px;background:#FBFBF9;
+    padding:8px 9px;font:600 14px ui-monospace,Consolas,monospace;color:var(--ink);
+  }
+  input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--beam);outline-offset:1px}
+  .seg2{display:flex;border:1px solid var(--steel);border-radius:2px;overflow:hidden;margin-bottom:12px}
+  .seg2 button{
+    flex:1;padding:9px 6px;border:0;background:#F1F1EE;cursor:pointer;
+    font:800 12px system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--steel);
+  }
+  .seg2 button.on{background:var(--ink);color:#fff}
+  .seg2 button .gl{color:var(--beam);margin-right:5px}
+
+  .airow{display:grid;grid-template-columns:1fr 62px 62px 62px 62px 28px;gap:6px;align-items:center;margin-bottom:6px}
+  .airow input{padding:7px 6px;text-align:center}
+  .airow .del{
+    border:0;background:none;color:var(--steel);cursor:pointer;font-size:15px;line-height:1;padding:4px;border-radius:4px;
+  }
+  .airow .del:hover{color:var(--alert);background:#F6E8E6}
+  .aihead{display:grid;grid-template-columns:1fr 62px 62px 62px 62px 28px;gap:6px;margin:12px 0 4px}
+  .aihead span{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--steel);text-transform:uppercase;text-align:center}
+  .aihead span:first-child{text-align:left}
+
+  .btn{
+    border:0;border-radius:2px;cursor:pointer;font:800 13px system-ui;
+    letter-spacing:.06em;text-transform:uppercase;padding:10px 16px;
+  }
+  .btn.beam{background:var(--beam);color:var(--ink);box-shadow:0 2px 0 var(--beam-dark)}
+  .btn.beam:hover{filter:brightness(1.05)}
+  .btn.beam:active{transform:translateY(1px);box-shadow:0 1px 0 var(--beam-dark)}
+  .btn.dark{background:var(--ink);color:#fff}
+  .btn.ghost{background:#F1F1EE;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--steel)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .btn.sm{padding:6px 10px;font-size:11px}
+  .linkdanger{background:none;border:0;color:var(--alert);font:700 12px system-ui;cursor:pointer;padding:4px 2px}
+  .linkdanger:hover{text-decoration:underline}
+  .addrow{background:none;border:1px dashed var(--steel);color:var(--steel);border-radius:2px;width:100%;
+    padding:7px;font:700 12px system-ui;cursor:pointer;letter-spacing:.05em}
+  .addrow:hover{border-color:var(--beam);color:var(--beam-dark)}
+
+  /* ---- saved zones ---- */
+  .zgroup{margin-top:14px}
+  .zgroup h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--steel);margin:0 0 6px;
+    display:flex;align-items:center;gap:6px}
+  .zgroup h3 .gl{color:var(--beam-dark)}
+  .zchip{
+    display:flex;align-items:center;gap:8px;background:#F7F7F4;border:1px solid var(--line);
+    border-left:4px solid var(--steel);border-radius:2px;padding:7px 9px;margin-bottom:5px;font-size:12.5px;
+  }
+  .zchip.upper{border-left-color:var(--beam)}
+  .zchip .zid{font:800 13px ui-monospace,Consolas,monospace}
+  .zchip .zmeta{color:var(--steel);flex:1}
+  .zchip .del{border:0;background:none;color:var(--steel);cursor:pointer;font-size:14px;border-radius:4px;padding:2px 5px}
+  .zchip .del:hover{color:var(--alert);background:#F6E8E6}
+  .empty{color:var(--steel);font-size:12.5px;font-style:italic;padding:6px 2px}
+
+  /* ---- sections ---- */
+  .secgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-top:12px}
+  .seccard{
+    border:1px solid var(--line);border-radius:2px;background:#FBFBF9;padding:10px 11px;
+    display:flex;flex-direction:column;gap:5px;
+  }
+  .seccard.active{border-color:var(--beam);box-shadow:0 0 0 2px var(--beam) inset}
+  .seccard .nm{font:800 12px system-ui;letter-spacing:.05em;text-transform:uppercase;display:flex;gap:6px;align-items:center}
+  .seccard .nm .gl{color:var(--beam-dark)}
+  .seccard .cnt{font:800 22px ui-monospace,Consolas,monospace}
+  .seccard .cnt span{font:600 11px system-ui;color:var(--steel);letter-spacing:.04em}
+  .seccard .rng{font:600 11.5px ui-monospace,Consolas,monospace;color:var(--steel);word-break:break-all}
+  .seccard .foot{display:flex;justify-content:space-between;align-items:center;margin-top:3px}
+  .seccard .seq{font:700 10.5px system-ui;color:var(--steel)}
+  .toolrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .totline{font:700 12px system-ui;color:var(--steel);letter-spacing:.04em;margin-left:auto}
+
+  /* ---- print station ---- */
+  .station{display:grid;grid-template-columns:minmax(340px,480px) 1fr;gap:20px}
+  @media(max-width:900px){.station{grid-template-columns:1fr}}
+  .previewwrap{background:var(--steel);border-radius:2px;padding:16px;display:grid;place-items:center;
+    background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 2px,transparent 2px 26px)}
+  .pscale{transform-origin:top left}
+  .labelframe{box-shadow:0 8px 22px rgba(0,0,0,.35);border-radius:2px}
+
+  .posline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .posline .big{font:800 15px system-ui;letter-spacing:.05em;text-transform:uppercase}
+  .posline .big .gl{color:var(--beam-dark)}
+  .posline .idx{font:700 13px ui-monospace,Consolas,monospace;color:var(--steel)}
+  .navrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .navrow .goto{width:84px}
+  .printbtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+  .settings{display:grid;grid-template-columns:1fr 1fr 90px;gap:8px;margin-bottom:10px}
+  .settings label.f{margin-bottom:3px}
+  .progress{height:7px;border-radius:4px;background:#E6E7E3;overflow:hidden;margin:2px 0 12px}
+  .progress i{display:block;height:100%;background:var(--beam);width:0%}
+  .kbdhint{font-size:11px;color:var(--steel)}
+  kbd{background:#EEE;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;font:700 10.5px ui-monospace,monospace}
+
+  details.setup{margin-top:16px;border-top:1px dashed var(--line);padding-top:10px}
+  details.setup summary{cursor:pointer;font:800 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}
+  details.setup li{margin:5px 0;font-size:13px}
+  details.setup code{background:#EFEFEC;border:1px solid var(--line);border-radius:3px;padding:1px 5px;font-size:12px}
+
+  /* ---- toast ---- */
+  #toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:50}
+  .toast{background:var(--ink);color:#fff;border-left:4px solid var(--beam);border-radius:5px;
+    padding:9px 14px;font:600 13px system-ui;box-shadow:0 6px 18px rgba(0,0,0,.3);animation:tin .18s ease-out}
+  .toast.err{border-left-color:var(--alert)}
+  .toast.ok{border-left-color:var(--ok)}
+  @keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){.toast{animation:none}}
+
+  /* ============ THE 4x3 LABEL — geometry read from the .btw template ============ */
+  .label{
+    width:4in;height:3in;background:#fff;color:#000;
+    position:relative;overflow:hidden;
+    font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;font-weight:bold;
+  }
+  /* all label elements are absolutely positioned from the LAYOUT table (mils from the .btw) */
+  .label .lel{position:absolute;line-height:1;white-space:pre;letter-spacing:0}
+  .label .ldot{position:absolute;background:#000;border-radius:50%}
+  .label .larr{position:absolute}
+  .label .larr svg{width:100%;height:100%;fill:#000;display:block}
+  .label .larr svg.up{transform:rotate(180deg)}
+  .label .lbc{position:absolute}
+  .label .lbc svg{height:100%;display:block}
+  .label .bcfail{position:absolute;left:.3in;top:2in;font:bold .14in Arial;border:.02in dashed #000;padding:.05in .1in}
+  .tplinfo{font-size:12.5px;color:var(--steel,#3E4C5E);margin:0 0 10px;padding:8px 10px;background:rgba(62,76,94,.08);border:1px solid rgba(62,76,94,.22);border-radius:2px;line-height:1.5}
+  .tplinfo details{display:inline}
+  .tplinfo summary{cursor:pointer;display:inline;color:var(--beam,#3B6EA5);font-weight:600}
+  .tplinfo .tplnotes{color:#8a5b00;margin-top:4px}
+
+  /* ============ FIELD MAPPER ============ */
+  #mapModal{position:fixed;inset:0;background:rgba(20,22,25,.74);z-index:80;display:grid;place-items:center;padding:14px}
+  #mapModal[hidden]{display:none}
+  .mapbox{background:#fff;border-radius:3px;width:min(1500px,96vw);max-height:96vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 22px 60px rgba(0,0,0,.5)}
+  .maphead{background:var(--ink);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;border-bottom:4px solid var(--beam)}
+  .maphead h3{margin:0;font:800 14px system-ui;letter-spacing:.08em;text-transform:uppercase}
+  .maphead .hint{color:#B8BBC0;font-size:12px}
+  .maphead .x{margin-left:auto;background:transparent;border:1px solid #565A61;color:#DDD;border-radius:2px;padding:5px 12px;font:700 12px system-ui;cursor:pointer}
+  .maphead .x:hover{border-color:var(--beam);color:#fff}
+  .mapmain{display:grid;grid-template-columns:1fr 300px;overflow:auto;min-height:0}
+  @media(max-width:900px){.mapmain{grid-template-columns:1fr}}
+  .mapcanvaswrap{background:#8f96a1;padding:40px 26px 26px 44px;overflow:auto;display:grid;place-items:center}
+  .mapstage{position:relative;flex:none}
+  .mapstage .label{box-shadow:0 6px 22px rgba(0,0,0,.4);transform-origin:top left;border:1px solid #b9bec6}
+  /* BarTender-style faint dotted design grid painted on the white label */
+  .mapgrid{position:absolute;inset:0;pointer-events:none;z-index:5;
+    background-image:radial-gradient(rgba(70,80,95,.32) 0.6px, transparent 0.7px);
+    background-position:0 0}
+  .mapgrid.major{background-image:
+      radial-gradient(rgba(70,80,95,.32) 0.6px, transparent 0.7px),
+      repeating-linear-gradient(90deg,rgba(59,110,165,.22) 0 1px,transparent 1px 1in),
+      repeating-linear-gradient(0deg,rgba(59,110,165,.22) 0 1px,transparent 1px 1in)}
+  .mapruler{position:absolute;color:#eef0f3;font:600 10px ui-monospace,Consolas,monospace;pointer-events:none}
+  .mapruler.h{left:0;top:-20px;height:16px}
+  .mapruler.v{top:0;left:-26px;width:20px}
+  .mapruler span{position:absolute}
+  .mapstage [data-mid]{cursor:grab;outline:1px dashed rgba(59,110,165,0)}
+  .mapstage.showboxes [data-mid]{outline:1px dashed rgba(59,110,165,.5)}
+  .mapstage [data-mid]:hover{outline:1px solid var(--beam)}
+  .mapstage [data-mid].msel{outline:2px solid var(--beam);outline-offset:1px;box-shadow:0 0 0 4px rgba(59,110,165,.20)}
+  .mapstage [data-mid].mdrag{cursor:grabbing}
+  .mapside{padding:14px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:10px;overflow:auto}
+  .mapside h4{margin:0;font:800 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}
+  .mapside .selname{font:800 15px system-ui;color:var(--beam-dark);min-height:20px}
+  .mapside .noneSel{color:var(--steel);font-size:12.5px}
+  .viewtoggle{display:inline-flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+  .viewtoggle button{border:0;background:#F1F3F6;padding:5px 10px;font:700 11px system-ui;cursor:pointer;color:var(--steel)}
+  .viewtoggle button.on{background:var(--beam);color:#fff}
+  .mapfields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mapfields label{display:block;font:700 10.5px system-ui;letter-spacing:.05em;text-transform:uppercase;color:var(--steel);margin-bottom:2px}
+  .mapfields input,.mapfields select{width:100%;padding:6px 7px;border:1px solid var(--line);border-radius:2px;font:600 13px ui-monospace,Consolas,monospace}
+  .mapfields input:focus,.mapfields select:focus{outline:2px solid var(--beam);border-color:var(--beam)}
+  .mapfields .full{grid-column:1 / -1}
+  .maplist{display:flex;flex-wrap:wrap;gap:5px}
+  .maplist button{border:1px solid var(--line);background:#F6F6F4;border-radius:2px;padding:4px 9px;font:700 11.5px system-ui;cursor:pointer}
+  .maplist button.on{background:var(--beam);border-color:var(--beam-dark);color:#fff}
+  .mapside .nudge{font-size:11px;color:var(--steel);line-height:1.6}
+  .mapfoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px;border-top:1px solid var(--line);background:#FAFAF8}
+  .mapfoot .sp{flex:1}
+  .mapzoom{display:flex;align-items:center;gap:6px;font:700 11.5px system-ui;color:var(--steel)}
+  /* ============ PRINT ============ */
+  #printSheets{display:none}
+  /* @page size + .sheet dimensions are injected at print time by setPrintPage() */
+  @media print{
+    html,body{background:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #app,#toasts,#mapModal{display:none !important}
+    #printSheets{display:block !important}
+    .sheet{display:flex;align-items:center;justify-content:center;overflow:hidden;page-break-after:always;break-after:page}
+    .sheet:last-child{page-break-after:auto;break-after:auto}
+    .sheet .label{box-shadow:none !important}
+  }
+</style>
+<style id="printPageStyle"></style>
+</head>
+<body>
+
+<div id="app">
+  <header class="top">
+    <div class="mark" aria-hidden="true">
+      <!-- pallet-rack glyph -->
+      <svg viewBox="0 0 24 24"><path d="M3 2h2v20H3zM19 2h2v20h-2zM5 6h14v2.4H5zM5 13h14v2.4H5zM7 8.4h4.4V13H7zM12.6 8.4H17V13h-4.6zM7 15.4h4.4V20H7zM12.6 15.4H17V20h-4.6z"/></svg>
+    </div>
+    <div>
+      <h1>Inventory Location Labels <span style="background:var(--beam);color:#fff;border-radius:2px;padding:2px 8px;font-size:11px;letter-spacing:.06em;vertical-align:middle">v12 · ZEBRA ZPL</span></h1>
+      <div class="sub">Zones → sequence → print · 4″W × 3″H · ITF barcode · no BarTender needed</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="toplinks">
+      <button id="btnMapper" title="Visually position every field on the label — drag or type exact coordinates">✛ Field mapper</button>
+      <button id="btnBtw" title="Open your BarTender .btw and use it as the reference for the mapper and printing">📂 Open .btw (set as reference)</button>
+      <input type="file" id="fileBtw" accept=".btw" hidden>
+      <input type="file" id="fileLayout" accept=".json,application/json" hidden>
+      <button id="btnExample" title="Load a small demo setup">Load example</button>
+      <button id="btnImport">Import zones</button>
+      <button id="btnExport">Export zones</button>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- ================= STEP 1 ================= -->
+    <section class="panel" aria-labelledby="h1def">
+      <div class="beamhead"><span class="step">1</span><h2 id="h1def">Define zones</h2><span class="hint">same fields as the old app</span></div>
+      <div class="pbody">
+
+        <div class="seg2" role="tablist" aria-label="Location type">
+          <button id="tabLow" class="on" role="tab" aria-selected="true">Lowers</button>
+          <button id="tabUp" role="tab" aria-selected="false">Uppers</button>
+        </div>
+
+        <label class="f" for="zgrz">Zone group + RSV zone (ZG/RZ · 4 digits)</label>
+        <input type="text" id="zgrz" maxlength="4" inputmode="numeric" placeholder="e.g. 3101 → ZG 31 · RZ 01" autocomplete="off">
+
+        <div class="aihead">
+          <span>Aisle (AI or range)</span><span>Bin from</span><span>Bin to</span><span>Row from</span><span>Row to</span><span></span>
+        </div>
+        <div id="aiRows"></div>
+        <button class="addrow" id="btnAddAi">+ Add aisle row</button>
+
+        <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+          <button class="btn beam" id="btnSaveZone">Save zone</button>
+          <span id="zonePreviewCount" style="font:700 12px system-ui;color:var(--steel)"></span>
+        </div>
+
+        <div class="zgroup">
+          <h3>Lower zones <span id="lowCount"></span></h3>
+          <div id="lowList"><div class="empty">No lower zones yet. Save your first zone above.</div></div>
+        </div>
+        <div class="zgroup">
+          <h3>Upper zones <span id="upCount"></span></h3>
+          <div id="upList"><div class="empty">No upper zones yet.</div></div>
+        </div>
+
+        <div style="margin-top:10px;text-align:right">
+          <button class="linkdanger" id="btnClearZones">Clear all zones</button>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:18px">
+
+      <!-- ================= STEP 2 ================= -->
+      <section class="panel" aria-labelledby="h2seq">
+        <div class="beamhead"><span class="step">2</span><h2 id="h2seq">Generate sequence</h2><span class="hint">lowers by row, odd/even bins · then uppers</span></div>
+        <div class="pbody">
+          <div class="toolrow">
+            <button class="btn dark" id="btnGenerate">Generate sequence</button>
+            <button class="btn ghost sm" id="btnPrintAll" disabled>Print all labels</button>
+            <button class="btn ghost sm" id="btnTxt" disabled>Export .txt</button>
+            <button class="btn ghost sm" id="btnCsv" disabled>Export .csv</button>
+            <span class="totline" id="totLine">No sequence yet</span>
+          </div>
+          <div id="secGrid" class="secgrid" hidden></div>
+          <div id="secEmpty" class="empty" style="margin-top:10px">Save zones in step 1, then generate to see the print order.</div>
+        </div>
+      </section>
+
+      <!-- ================= STEP 3 ================= -->
+      <section class="panel" aria-labelledby="h3pr">
+        <div class="beamhead"><span class="step">3</span><h2 id="h3pr">Print station</h2><span class="hint">one label · one side of an aisle · or everything</span></div>
+        <div class="pbody">
+
+          <div id="tplInfo" class="tplinfo"></div>
+          <div id="stEmpty" class="empty">Open your .btw (top bar) and load a section from step 2 to start printing.</div>
+
+          <div id="stMain" hidden>
+            <div class="station">
+              <div>
+                <div class="previewwrap" id="previewWrap">
+                  <div class="pscale" id="pscale"><div class="labelframe" id="labelHolder"></div></div>
+                </div>
+              </div>
+              <div>
+                <div class="posline">
+                  <span class="big" id="posName"></span>
+                  <span class="idx" id="posIdx"></span>
+                </div>
+                <div class="progress" aria-hidden="true"><i id="progBar"></i></div>
+
+                <div class="navrow">
+                  <button class="btn ghost sm" id="btnFirst" title="First label">⏮</button>
+                  <button class="btn ghost" id="btnPrev">◀ Prev</button>
+                  <button class="btn ghost" id="btnNext">Next ▶</button>
+                  <button class="btn ghost sm" id="btnLast" title="Last label">⏭</button>
+                  <input class="goto" type="number" id="gotoIdx" min="1" placeholder="Go to #" title="Jump to label number in this section">
+                </div>
+
+                <div style="margin:6px 0 10px;border:1px solid var(--beam-dark);border-radius:2px;padding:10px 12px;background:#E9EFF6;font-size:12px;line-height:1.6">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <b style="font-size:13px">🚀 One-click direct print</b>
+                    <span id="bridgeDot" style="width:9px;height:9px;border-radius:50%;background:#999;flex:none"></span>
+                    <span id="bridgeStatus" style="color:var(--steel);font-weight:700">checking bridge…</span>
+                  </div>
+                  <div style="margin-top:6px;color:var(--steel)">Runs <code class="mono">zebra_bridge.py</code> on this PC once — after that these buttons print straight to any Zebra ZPL printer on your network. No dialog, no download.</div>
+
+                  <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+                    <label style="font:700 10.5px system-ui;color:var(--steel)">Printer IP
+                      <input id="printerIp" type="text" value="192.168.2.96" placeholder="192.168.2.96" style="width:130px;padding:4px 6px;font-size:12.5px;display:block;margin-top:2px" autocomplete="off">
+                    </label>
+                    <label style="font:700 10.5px system-ui;color:var(--steel)">Printer port
+                      <input id="printerPort" type="number" value="9100" style="width:70px;padding:4px 6px;font-size:12.5px;display:block;margin-top:2px" autocomplete="off">
+                    </label>
+                    <label style="font:700 10.5px system-ui;color:var(--steel)">Bridge port
+                      <input id="bridgePort" type="number" value="8765" style="width:70px;padding:4px 6px;font-size:12.5px;display:block;margin-top:2px" autocomplete="off">
+                    </label>
+                    <label style="font:700 10.5px system-ui;color:var(--steel)">DPI
+                      <select id="selZplDpi" style="padding:4px;display:block;margin-top:2px"><option value="203">203</option><option value="300" selected>300 (default)</option></select>
+                    </label>
+                    <label style="font:700 10.5px system-ui;color:var(--steel)">Stock
+                      <select id="selZplOrient" style="padding:4px;display:block;margin-top:2px"><option value="norm" selected>4″ wide × 3″ long</option><option value="rot">3″ wide × 4″ long (rotate 90°)</option></select>
+                    </label>
+                  </div>
+                  <div style="margin-top:3px;color:var(--steel);font-size:10.5px">💡 Suggested IP is <b>192.168.2.96</b> (this workstation's Zebra). Change it to point at any other Zebra on your network — the bridge sends to whatever IP is typed here.</div>
+
+                  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    <button class="btn beam sm" id="btnDirectCur">🚀 Print this label</button>
+                    <button class="btn dark sm" id="btnDirectRest">🚀 Rest of section</button>
+                    <button class="btn dark sm" id="btnDirectSection">🚀 Whole section</button>
+                  </div>
+                </div>
+
+                <div class="settings">
+                  <div>
+                    <label class="f" for="selFormat">Barcode</label>
+                    <select id="selFormat">
+                      <option value="ITF" selected>Interleaved 2 of 5 (as .btw)</option>
+                      <option value="CODE128">Code 128</option>
+                      <option value="CODE39">Code 39</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="f" for="selArrow">Arrow</label>
+                    <select id="selArrow">
+                      <option value="auto" selected>Auto (▼ row 01 · ▲ row 02+)</option>
+                      <option value="down">Always ▼ down</option>
+                      <option value="up">Always ▲ up</option>
+                      <option value="none">No arrow</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="f" for="numCopies">Copies</label>
+                    <input type="number" id="numCopies" min="1" max="20" value="1">
+                  </div>
+                </div>
+
+                <div class="kbdhint">Keys: <kbd>◀</kbd>/<kbd>▶</kbd> move &nbsp;·&nbsp; Printed this session: <b id="sessCount">0</b></div>
+              </div>
+            </div>
+          </div>
+
+          <details class="setup">
+            <summary>Printer setup — read once</summary>
+            <ul>
+              <li><b>Pick your paper in "Print size / paper" (above the keyboard hint).</b> On a <b>thermal label printer</b> choose <b>4 × 3 label — actual size</b> and set the driver stock to 4×3. On a normal <b>office/laser printer</b> (e.g. Letter) choose one of the <b>fill the page</b> options so the label isn't printed tiny in a corner.</li>
+              <li><b>In the browser print dialog:</b> set <b>Margins → None</b> and <b>Scale → 100% (Default)</b>, turn off headers/footers, and make sure the paper size matches the option you picked (4×3, Letter, or A4). This is what makes it fill the sheet.</li>
+              <li><b>One-click printing (skip the dialog):</b> make a shortcut to Chrome/Edge with the flag <code>--kiosk-printing</code> and set the label printer as the system default. Every Print button then sends straight to the printer. Example target: <code>"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing</code></li>
+              <li><b>Field positions:</b> click <b>✛ Field mapper</b> (top bar) to drag any field, dot, arrow, or the barcode to the exact spot — what you see there is exactly what prints. Positions are saved automatically and can be exported/imported as JSON.</li>
+              <li><b>Barcode:</b> defaults to Interleaved 2 of 5 with the full 10-digit location, matching <code>3Hx4W_InvLoc_DownArrowByZone.btw</code>. Scan-test the first label before a big run.</li>
+            </ul>
+          </details>
+
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FIELD MAPPER ================= -->
+<div id="mapModal" hidden role="dialog" aria-modal="true" aria-label="Field mapper">
+  <div class="mapbox">
+    <div class="maphead">
+      <h3>✛ Field mapper</h3>
+      <span class="hint">the label as it is in your .btw · drag any object or type exact inches · what you see is what prints</span>
+      <button class="x" id="mapClose">Done ✓</button>
+    </div>
+    <div class="mapmain">
+      <div class="mapcanvaswrap" id="mapCanvasWrap">
+        <div class="mapstage showboxes" id="mapStage"></div>
+      </div>
+      <div class="mapside">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <h4 style="margin:0">View</h4>
+          <div class="viewtoggle" id="mapViewToggle">
+            <button data-view="design" class="on">Field labels (BarTender)</button>
+            <button data-view="data">Sample data</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font:700 11px system-ui;color:var(--steel);flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
+            <input type="checkbox" id="mapRefToggle" checked> BarTender render from .btw (blue underlay)
+          </label>
+          <input type="range" id="mapRefOpacity" min="0.1" max="1" step="0.05" value="0.45" style="width:90px" title="Underlay opacity">
+        </div>
+        <h4>Elements</h4>
+        <div class="maplist" id="mapList"></div>
+        <h4 style="margin-top:6px">Selected</h4>
+        <div class="selname" id="mapSelName"></div>
+        <div class="noneSel" id="mapNoneSel">Click an element on the label (or in the list above) to edit its exact position.</div>
+        <div class="mapfields" id="mapFields" hidden></div>
+        <div class="nudge">
+          <b>Keyboard:</b> arrows nudge 0.010″ · <kbd>Shift</kbd>+arrows 0.002″ · <kbd>Ctrl</kbd>+arrows 0.050″<br>
+          Grid lines: orange = 1″ · gray = ¼″. All coordinates are inches from the label's top-left corner.
+        </div>
+        <h4 style="margin-top:4px">Sample data</h4>
+        <div class="mapfields">
+          <div><label for="mapSampleLoc">Location (10 digits)</label><input id="mapSampleLoc" maxlength="10" value="1010100101"></div>
+          <div style="align-self:end"><button class="btn ghost sm" id="mapSampleApply" style="width:100%">Apply</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="mapfoot">
+      <button class="btn ghost" id="mapReset">Re-map from file</button>
+      <button class="btn ghost" id="mapExport">Export layout .json</button>
+      <button class="btn ghost" id="mapImport">Import layout .json</button>
+      <span class="sp"></span>
+      <span class="mapzoom">Zoom
+        <input type="range" id="mapZoom" min="1.2" max="3.4" step="0.1" value="2.2" style="width:130px">
+        <span id="mapZoomVal">220%</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- labels are cloned here at print time; hidden on screen -->
+<div id="printSheets" aria-hidden="true"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+/*! JsBarcode v3.12.3 | (c) Johan Lindell | MIT license */
+!function(t){var e={};function n(r){if(e[r])return e[r].exports;var o=e[r]={i:r,l:!1,exports:{}};return t[r].call(o.exports,o,o.exports,n),o.l=!0,o.exports}n.m=t,n.c=e,n.d=function(t,e,r){n.o(t,e)||Object.defineProperty(t,e,{enumerable:!0,get:r})},n.r=function(t){"undefined"!=typeof Symbol&&Symbol.toStringTag&&Object.defineProperty(t,Symbol.toStringTag,{value:"Module"}),Object.defineProperty(t,"__esModule",{value:!0})},n.t=function(t,e){if(1&e&&(t=n(t)),8&e)return t;if(4&e&&"object"==typeof t&&t&&t.__esModule)return t;var r=Object.create(null);if(n.r(r),Object.defineProperty(r,"default",{enumerable:!0,value:t}),2&e&&"string"!=typeof t)for(var o in t)n.d(r,o,function(e){return t[e]}.bind(null,o));return r},n.n=function(t){var e=t&&t.__esModule?function(){return t.default}:function(){return t};return n.d(e,"a",e),e},n.o=function(t,e){return Object.prototype.hasOwnProperty.call(t,e)},n.p="",n(n.s=16)}([function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});e.default=function t(e,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.data=e,this.text=n.text||e,this.options=n}},function(t,e,n){"use strict";var r;function o(t,e,n){return e in t?Object.defineProperty(t,e,{value:n,enumerable:!0,configurable:!0,writable:!0}):t[e]=n,t}Object.defineProperty(e,"__esModule",{value:!0});var i=e.SET_A=0,a=e.SET_B=1,u=e.SET_C=2,f=(e.SHIFT=98,e.START_A=103),c=e.START_B=104,s=e.START_C=105;e.MODULO=103,e.STOP=106,e.FNC1=207,e.SET_BY_CODE=(o(r={},f,i),o(r,c,a),o(r,s,u),r),e.SWAP={101:i,100:a,99:u},e.A_START_CHAR=String.fromCharCode(208),e.B_START_CHAR=String.fromCharCode(209),e.C_START_CHAR=String.fromCharCode(210),e.A_CHARS="[\0-_È-Ï]",e.B_CHARS="[ -È-Ï]",e.C_CHARS="(Ï*[0-9]{2}Ï*)",e.BARS=[11011001100,11001101100,11001100110,10010011e3,10010001100,10001001100,10011001e3,10011000100,10001100100,11001001e3,11001000100,11000100100,10110011100,10011011100,10011001110,10111001100,10011101100,10011100110,11001110010,11001011100,11001001110,11011100100,11001110100,11101101110,11101001100,11100101100,11100100110,11101100100,11100110100,11100110010,11011011e3,11011000110,11000110110,10100011e3,10001011e3,10001000110,10110001e3,10001101e3,10001100010,11010001e3,11000101e3,11000100010,10110111e3,10110001110,10001101110,10111011e3,10111000110,10001110110,11101110110,11010001110,11000101110,11011101e3,11011100010,11011101110,11101011e3,11101000110,11100010110,11101101e3,11101100010,11100011010,11101111010,11001000010,11110001010,1010011e4,10100001100,1001011e4,10010000110,10000101100,10000100110,1011001e4,10110000100,1001101e4,10011000010,10000110100,10000110010,11000010010,1100101e4,11110111010,11000010100,10001111010,10100111100,10010111100,10010011110,10111100100,10011110100,10011110010,11110100100,11110010100,11110010010,11011011110,11011110110,11110110110,10101111e3,10100011110,10001011110,10111101e3,10111100010,11110101e3,11110100010,10111011110,10111101110,11101011110,11110101110,11010000100,1101001e4,11010011100,1100011101011]},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});e.SIDE_BIN="101",e.MIDDLE_BIN="01010",e.BINARIES={L:["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"],G:["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"],R:["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"],O:["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"],E:["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"]},e.EAN2_STRUCTURE=["LL","LG","GL","GG"],e.EAN5_STRUCTURE=["GGLLL","GLGLL","GLLGL","GLLLG","LGGLL","LLGGL","LLLGG","LGLGL","LGLLG","LLGLG"],e.EAN13_STRUCTURE=["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"]},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=n(2);e.default=function(t,e,n){var o=t.split("").map((function(t,n){return r.BINARIES[e[n]]})).map((function(e,n){return e?e[t[n]]:""}));if(n){var i=t.length-1;o=o.map((function(t,e){return e<i?t+n:t}))}return o.join("")}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(0);var a=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"encode",value:function(){for(var t="110",e=0;e<this.data.length;e++){var n=parseInt(this.data[e]).toString(2);n=u(n,4-n.length);for(var r=0;r<n.length;r++)t+="0"==n[r]?"100":"110"}return{data:t+="1001",text:this.text}}},{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]+$/)}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);function u(t,e){for(var n=0;n<e;n++)t="0"+t;return t}e.default=a},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(0),a=(r=i)&&r.__esModule?r:{default:r},u=n(1);var f=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e);var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t.substring(1),n));return r.bytes=t.split("").map((function(t){return t.charCodeAt(0)})),r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return/^[\x00-\x7F\xC8-\xD3]+$/.test(this.data)}},{key:"encode",value:function(){var t=this.bytes,n=t.shift()-105,r=u.SET_BY_CODE[n];if(void 0===r)throw new RangeError("The encoding does not start with a start character.");!0===this.shouldEncodeAsEan128()&&t.unshift(u.FNC1);var o=e.next(t,1,r);return{text:this.text===this.data?this.text.replace(/[^\x20-\x7E]/g,""):this.text,data:e.getBar(n)+o.result+e.getBar((o.checksum+n)%u.MODULO)+e.getBar(u.STOP)}}},{key:"shouldEncodeAsEan128",value:function(){var t=this.options.ean128||!1;return"string"==typeof t&&(t="true"===t.toLowerCase()),t}}],[{key:"getBar",value:function(t){return u.BARS[t]?u.BARS[t].toString():""}},{key:"correctIndex",value:function(t,e){if(e===u.SET_A){var n=t.shift();return n<32?n+64:n-32}return e===u.SET_B?t.shift()-32:10*(t.shift()-48)+t.shift()-48}},{key:"next",value:function(t,n,r){if(!t.length)return{result:"",checksum:0};var o=void 0,i=void 0;if(t[0]>=200){i=t.shift()-105;var a=u.SWAP[i];void 0!==a?o=e.next(t,n+1,a):(r!==u.SET_A&&r!==u.SET_B||i!==u.SHIFT||(t[0]=r===u.SET_A?t[0]>95?t[0]-96:t[0]:t[0]<32?t[0]+96:t[0]),o=e.next(t,n+1,r))}else i=e.correctIndex(t,r),o=e.next(t,n+1,r);var f=i*n;return{result:e.getBar(i)+o.result,checksum:f+o.checksum}}}]),e}(a.default);e.default=f},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.mod10=function(t){for(var e=0,n=0;n<t.length;n++){var r=parseInt(t[n]);(n+t.length)%2==0?e+=r:e+=2*r%10+Math.floor(2*r/10)}return(10-e%10)%10},e.mod11=function(t){for(var e=0,n=[2,3,4,5,6,7],r=0;r<t.length;r++){var o=parseInt(t[t.length-1-r]);e+=n[r%n.length]*o}return(11-e%11)%11}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=Object.assign||function(t){for(var e=1;e<arguments.length;e++){var n=arguments[e];for(var r in n)Object.prototype.hasOwnProperty.call(n,r)&&(t[r]=n[r])}return t};e.default=function(t,e){return r({},t,e)}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),o=n(2),i=a(n(3));function a(t){return t&&t.__esModule?t:{default:t}}var u=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e);var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return r.fontSize=!n.flat&&n.fontSize>10*n.width?10*n.width:n.fontSize,r.guardHeight=n.height+r.fontSize/2+n.textMargin,r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"encode",value:function(){return this.options.flat?this.encodeFlat():this.encodeGuarded()}},{key:"leftText",value:function(t,e){return this.text.substr(t,e)}},{key:"leftEncode",value:function(t,e){return(0,i.default)(t,e)}},{key:"rightText",value:function(t,e){return this.text.substr(t,e)}},{key:"rightEncode",value:function(t,e){return(0,i.default)(t,e)}},{key:"encodeGuarded",value:function(){var t={fontSize:this.fontSize},e={height:this.guardHeight};return[{data:o.SIDE_BIN,options:e},{data:this.leftEncode(),text:this.leftText(),options:t},{data:o.MIDDLE_BIN,options:e},{data:this.rightEncode(),text:this.rightText(),options:t},{data:o.SIDE_BIN,options:e}]}},{key:"encodeFlat",value:function(){return{data:[o.SIDE_BIN,this.leftEncode(),o.MIDDLE_BIN,this.rightEncode(),o.SIDE_BIN].join(""),text:this.text}}}]),e}(a(n(0)).default);e.default=u},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}();e.checksum=u;var o=i(n(3));function i(t){return t&&t.__esModule?t:{default:t}}var a=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),-1!==t.search(/^[0-9]{11}$/)&&(t+=u(t));var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return r.displayValue=n.displayValue,n.fontSize>10*n.width?r.fontSize=10*n.width:r.fontSize=n.fontSize,r.guardHeight=n.height+r.fontSize/2+n.textMargin,r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{12}$/)&&this.data[11]==u(this.data)}},{key:"encode",value:function(){return this.options.flat?this.flatEncoding():this.guardedEncoding()}},{key:"flatEncoding",value:function(){var t="";return t+="101",t+=(0,o.default)(this.data.substr(0,6),"LLLLLL"),t+="01010",t+=(0,o.default)(this.data.substr(6,6),"RRRRRR"),{data:t+="101",text:this.text}}},{key:"guardedEncoding",value:function(){var t=[];return this.displayValue&&t.push({data:"00000000",text:this.text.substr(0,1),options:{textAlign:"left",fontSize:this.fontSize}}),t.push({data:"101"+(0,o.default)(this.data[0],"L"),options:{height:this.guardHeight}}),t.push({data:(0,o.default)(this.data.substr(1,5),"LLLLL"),text:this.text.substr(1,5),options:{fontSize:this.fontSize}}),t.push({data:"01010",options:{height:this.guardHeight}}),t.push({data:(0,o.default)(this.data.substr(6,5),"RRRRR"),text:this.text.substr(6,5),options:{fontSize:this.fontSize}}),t.push({data:(0,o.default)(this.data[11],"R")+"101",options:{height:this.guardHeight}}),this.displayValue&&t.push({data:"00000000",text:this.text.substr(11,1),options:{textAlign:"right",fontSize:this.fontSize}}),t}}]),e}(i(n(0)).default);function u(t){var e,n=0;for(e=1;e<11;e+=2)n+=parseInt(t[e]);for(e=0;e<11;e+=2)n+=3*parseInt(t[e]);return(10-n%10)%10}e.default=a},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(32),a=n(0);function u(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}function f(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}var c=function(t){function e(){return u(this,e),f(this,(e.__proto__||Object.getPrototypeOf(e)).apply(this,arguments))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^([0-9]{2})+$/)}},{key:"encode",value:function(){var t=this,e=this.data.match(/.{2}/g).map((function(e){return t.encodePair(e)})).join("");return{data:i.START_BIN+e+i.END_BIN,text:this.text}}},{key:"encodePair",value:function(t){var e=i.BINARIES[t[1]];return i.BINARIES[t[0]].split("").map((function(t,n){return("1"===t?"111":"1")+("1"===e[n]?"000":"0")})).join("")}}]),e}(((r=a)&&r.__esModule?r:{default:r}).default);e.default=c},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(42),a=n(0);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return/^[0-9A-Z\-. $/+%]+$/.test(this.data)}},{key:"encode",value:function(){var t=this.data.split("").flatMap((function(t){return i.MULTI_SYMBOLS[t]||t})),n=t.map((function(t){return e.getEncoding(t)})).join(""),r=e.checksum(t,20),o=e.checksum(t.concat(r),15);return{text:this.text,data:e.getEncoding("ÿ")+n+e.getEncoding(r)+e.getEncoding(o)+e.getEncoding("ÿ")+"1"}}}],[{key:"getEncoding",value:function(t){return i.BINARIES[e.symbolValue(t)]}},{key:"getSymbol",value:function(t){return i.SYMBOLS[t]}},{key:"symbolValue",value:function(t){return i.SYMBOLS.indexOf(t)}},{key:"checksum",value:function(t,n){var r=t.slice().reverse().reduce((function(t,r,o){var i=o%n+1;return t+e.symbolValue(r)*i}),0);return e.getSymbol(r%47)}}]),e}(((r=a)&&r.__esModule?r:{default:r}).default);e.default=u},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(t){var e=["width","height","textMargin","fontSize","margin","marginTop","marginBottom","marginLeft","marginRight"];for(var n in e)e.hasOwnProperty(n)&&(n=e[n],"string"==typeof t[n]&&(t[n]=parseInt(t[n],10)));"string"==typeof t.displayValue&&(t.displayValue="false"!=t.displayValue);return t}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r={width:2,height:100,format:"auto",displayValue:!0,fontOptions:"",font:"monospace",text:void 0,textAlign:"center",textPosition:"bottom",textMargin:2,fontSize:20,background:"#ffffff",lineColor:"#000000",margin:10,marginTop:void 0,marginBottom:void 0,marginLeft:void 0,marginRight:void 0,valid:function(){}};e.default=r},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.getTotalWidthOfEncodings=e.calculateEncodingAttributes=e.getBarcodePadding=e.getEncodingHeight=e.getMaximumHeightOfEncodings=void 0;var r,o=n(7),i=(r=o)&&r.__esModule?r:{default:r};function a(t,e){return e.height+(e.displayValue&&t.text.length>0?e.fontSize+e.textMargin:0)+e.marginTop+e.marginBottom}function u(t,e,n){if(n.displayValue&&e<t){if("center"==n.textAlign)return Math.floor((t-e)/2);if("left"==n.textAlign)return 0;if("right"==n.textAlign)return Math.floor(t-e)}return 0}function f(t,e,n){var r;if(n)r=n;else{if("undefined"==typeof document)return 0;r=document.createElement("canvas").getContext("2d")}r.font=e.fontOptions+" "+e.fontSize+"px "+e.font;var o=r.measureText(t);return o?o.width:0}e.getMaximumHeightOfEncodings=function(t){for(var e=0,n=0;n<t.length;n++)t[n].height>e&&(e=t[n].height);return e},e.getEncodingHeight=a,e.getBarcodePadding=u,e.calculateEncodingAttributes=function(t,e,n){for(var r=0;r<t.length;r++){var o,c=t[r],s=(0,i.default)(e,c.options);o=s.displayValue?f(c.text,s,n):0;var l=c.data.length*s.width;c.width=Math.ceil(Math.max(o,l)),c.height=a(c,s),c.barcodePadding=u(o,l,s)}},e.getTotalWidthOfEncodings=function(t){for(var e=0,n=0;n<t.length;n++)e+=t[n].width;return e}},function(t,e,n){"use strict";function r(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}function o(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}function i(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}Object.defineProperty(e,"__esModule",{value:!0});var a=function(t){function e(t,n){r(this,e);var i=o(this,(e.__proto__||Object.getPrototypeOf(e)).call(this));return i.name="InvalidInputException",i.symbology=t,i.input=n,i.message='"'+i.input+'" is not a valid input for '+i.symbology,i}return i(e,Error),e}(),u=function(t){function e(){r(this,e);var t=o(this,(e.__proto__||Object.getPrototypeOf(e)).call(this));return t.name="InvalidElementException",t.message="Not supported type to render on",t}return i(e,Error),e}(),f=function(t){function e(){r(this,e);var t=o(this,(e.__proto__||Object.getPrototypeOf(e)).call(this));return t.name="NoElementException",t.message="No element to render on.",t}return i(e,Error),e}();e.InvalidInputException=a,e.InvalidElementException=u,e.NoElementException=f},function(t,e,n){"use strict";var r=p(n(17)),o=p(n(7)),i=p(n(45)),a=p(n(46)),u=p(n(47)),f=p(n(12)),c=p(n(53)),s=n(15),l=p(n(13));function p(t){return t&&t.__esModule?t:{default:t}}var d=function(){},h=function(t,e,n){var r=new d;if(void 0===t)throw Error("No element to render on was provided.");return r._renderProperties=(0,u.default)(t),r._encodings=[],r._options=l.default,r._errorHandler=new c.default(r),void 0!==e&&((n=n||{}).format||(n.format=_()),r.options(n)[n.format](e,n).render()),r};for(var y in h.getModule=function(t){return r.default[t]},r.default)r.default.hasOwnProperty(y)&&b(r.default,y);function b(t,e){d.prototype[e]=d.prototype[e.toUpperCase()]=d.prototype[e.toLowerCase()]=function(n,r){var i=this;return i._errorHandler.wrapBarcodeCall((function(){r.text=void 0===r.text?void 0:""+r.text;var a=(0,o.default)(i._options,r);a=(0,f.default)(a);var u=t[e],c=v(n,u,a);return i._encodings.push(c),i}))}}function v(t,e,n){var r=new e(t=""+t,n);if(!r.valid())throw new s.InvalidInputException(r.constructor.name,t);var a=r.encode();a=(0,i.default)(a);for(var u=0;u<a.length;u++)a[u].options=(0,o.default)(n,a[u].options);return a}function _(){return r.default.CODE128?"CODE128":Object.keys(r.default)[0]}function g(t,e,n){e=(0,i.default)(e);for(var r=0;r<e.length;r++)e[r].options=(0,o.default)(n,e[r].options),(0,a.default)(e[r].options);(0,a.default)(n),new(0,t.renderer)(t.element,e,n).render(),t.afterRender&&t.afterRender()}d.prototype.options=function(t){return this._options=(0,o.default)(this._options,t),this},d.prototype.blank=function(t){var e=new Array(t+1).join("0");return this._encodings.push({data:e}),this},d.prototype.init=function(){var t;if(this._renderProperties)for(var e in Array.isArray(this._renderProperties)||(this._renderProperties=[this._renderProperties]),this._renderProperties){t=this._renderProperties[e];var n=(0,o.default)(this._options,t.options);"auto"==n.format&&(n.format=_()),this._errorHandler.wrapBarcodeCall((function(){var e=v(n.value,r.default[n.format.toUpperCase()],n);g(t,e,n)}))}},d.prototype.render=function(){if(!this._renderProperties)throw new s.NoElementException;if(Array.isArray(this._renderProperties))for(var t=0;t<this._renderProperties.length;t++)g(this._renderProperties[t],this._encodings,this._options);else g(this._renderProperties,this._encodings,this._options);return this},d.prototype._defaults=l.default,"undefined"!=typeof window&&(window.JsBarcode=h),"undefined"!=typeof jQuery&&(jQuery.fn.JsBarcode=function(t,e){var n=[];return jQuery(this).each((function(){n.push(this)})),h(n,t,e)}),t.exports=h},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=n(18),o=n(19),i=n(25),a=n(31),u=n(34),f=n(39),c=n(40),s=n(41),l=n(44);e.default={CODE39:r.CODE39,CODE128:o.CODE128,CODE128A:o.CODE128A,CODE128B:o.CODE128B,CODE128C:o.CODE128C,EAN13:i.EAN13,EAN8:i.EAN8,EAN5:i.EAN5,EAN2:i.EAN2,UPC:i.UPC,UPCE:i.UPCE,ITF14:a.ITF14,ITF:a.ITF,MSI:u.MSI,MSI10:u.MSI10,MSI11:u.MSI11,MSI1010:u.MSI1010,MSI1110:u.MSI1110,pharmacode:f.pharmacode,codabar:c.codabar,CODE93:s.CODE93,CODE93FullASCII:s.CODE93FullASCII,GenericBarcode:l.GenericBarcode}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.CODE39=void 0;var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(0);var a=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),t=t.toUpperCase(),n.mod43&&(t+=function(t){return u[t]}(function(t){for(var e=0,n=0;n<t.length;n++)e+=s(t[n]);return e%=43}(t))),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"encode",value:function(){for(var t=c("*"),e=0;e<this.data.length;e++)t+=c(this.data[e])+"0";return{data:t+=c("*"),text:this.text}}},{key:"valid",value:function(){return-1!==this.data.search(/^[0-9A-Z\-\.\ \$\/\+\%]+$/)}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default),u=["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","-","."," ","$","/","+","%","*"],f=[20957,29783,23639,30485,20951,29813,23669,20855,29789,23645,29975,23831,30533,22295,30149,24005,21623,29981,23837,22301,30023,23879,30545,22343,30161,24017,21959,30065,23921,22385,29015,18263,29141,17879,29045,18293,17783,29021,18269,17477,17489,17681,20753,35770];function c(t){return function(t){return f[t].toString(2)}(s(t))}function s(t){return u.indexOf(t)}e.CODE39=a},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.CODE128C=e.CODE128B=e.CODE128A=e.CODE128=void 0;var r=u(n(20)),o=u(n(22)),i=u(n(23)),a=u(n(24));function u(t){return t&&t.__esModule?t:{default:t}}e.CODE128=r.default,e.CODE128A=o.default,e.CODE128B=i.default,e.CODE128C=a.default},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=i(n(5)),o=i(n(21));function i(t){return t&&t.__esModule?t:{default:t}}function a(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}var u=function(t){function e(t,n){if(function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),/^[\x00-\x7F\xC8-\xD3]+$/.test(t))var r=a(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,(0,o.default)(t),n));else r=a(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return a(r)}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(r.default);e.default=u},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=n(1),o=function(t){return t.match(new RegExp("^"+r.A_CHARS+"*"))[0].length},i=function(t){return t.match(new RegExp("^"+r.B_CHARS+"*"))[0].length},a=function(t){return t.match(new RegExp("^"+r.C_CHARS+"*"))[0]};function u(t,e){var n=e?r.A_CHARS:r.B_CHARS,o=t.match(new RegExp("^("+n+"+?)(([0-9]{2}){2,})([^0-9]|$)"));if(o)return o[1]+String.fromCharCode(204)+f(t.substring(o[1].length));var i=t.match(new RegExp("^"+n+"+"))[0];return i.length===t.length?t:i+String.fromCharCode(e?205:206)+u(t.substring(i.length),!e)}function f(t){var e=a(t),n=e.length;if(n===t.length)return t;t=t.substring(n);var r=o(t)>=i(t);return e+String.fromCharCode(r?206:205)+u(t,r)}e.default=function(t){var e=void 0;if(a(t).length>=2)e=r.C_START_CHAR+f(t);else{var n=o(t)>i(t);e=(n?r.A_START_CHAR:r.B_START_CHAR)+u(t,n)}return e.replace(/[\xCD\xCE]([^])[\xCD\xCE]/,(function(t,e){return String.fromCharCode(203)+e}))}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(5),a=(r=i)&&r.__esModule?r:{default:r},u=n(1);var f=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,u.A_START_CHAR+t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return new RegExp("^"+u.A_CHARS+"+$").test(this.data)}}]),e}(a.default);e.default=f},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(5),a=(r=i)&&r.__esModule?r:{default:r},u=n(1);var f=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,u.B_START_CHAR+t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return new RegExp("^"+u.B_CHARS+"+$").test(this.data)}}]),e}(a.default);e.default=f},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(5),a=(r=i)&&r.__esModule?r:{default:r},u=n(1);var f=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,u.C_START_CHAR+t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return new RegExp("^"+u.C_CHARS+"+$").test(this.data)}}]),e}(a.default);e.default=f},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.UPCE=e.UPC=e.EAN2=e.EAN5=e.EAN8=e.EAN13=void 0;var r=c(n(26)),o=c(n(27)),i=c(n(28)),a=c(n(29)),u=c(n(9)),f=c(n(30));function c(t){return t&&t.__esModule?t:{default:t}}e.EAN13=r.default,e.EAN8=o.default,e.EAN5=i.default,e.EAN2=a.default,e.UPC=u.default,e.UPCE=f.default},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=function t(e,n,r){null===e&&(e=Function.prototype);var o=Object.getOwnPropertyDescriptor(e,n);if(void 0===o){var i=Object.getPrototypeOf(e);return null===i?void 0:t(i,n,r)}if("value"in o)return o.value;var a=o.get;return void 0!==a?a.call(r):void 0},a=n(2),u=n(8),f=(r=u)&&r.__esModule?r:{default:r};var c=function(t){return(10-t.substr(0,12).split("").map((function(t){return+t})).reduce((function(t,e,n){return n%2?t+3*e:t+e}),0)%10)%10},s=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),-1!==t.search(/^[0-9]{12}$/)&&(t+=c(t));var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return r.lastChar=n.lastChar,r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{13}$/)&&+this.data[12]===c(this.data)}},{key:"leftText",value:function(){return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"leftText",this).call(this,1,6)}},{key:"leftEncode",value:function(){var t=this.data.substr(1,6),n=a.EAN13_STRUCTURE[this.data[0]];return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"leftEncode",this).call(this,t,n)}},{key:"rightText",value:function(){return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"rightText",this).call(this,7,6)}},{key:"rightEncode",value:function(){var t=this.data.substr(7,6);return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"rightEncode",this).call(this,t,"RRRRRR")}},{key:"encodeGuarded",value:function(){var t=i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"encodeGuarded",this).call(this);return this.options.displayValue&&(t.unshift({data:"000000000000",text:this.text.substr(0,1),options:{textAlign:"left",fontSize:this.fontSize}}),this.options.lastChar&&(t.push({data:"00"}),t.push({data:"00000",text:this.options.lastChar,options:{fontSize:this.fontSize}}))),t}}]),e}(f.default);e.default=s},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=function t(e,n,r){null===e&&(e=Function.prototype);var o=Object.getOwnPropertyDescriptor(e,n);if(void 0===o){var i=Object.getPrototypeOf(e);return null===i?void 0:t(i,n,r)}if("value"in o)return o.value;var a=o.get;return void 0!==a?a.call(r):void 0},a=n(8),u=(r=a)&&r.__esModule?r:{default:r};var f=function(t){return(10-t.substr(0,7).split("").map((function(t){return+t})).reduce((function(t,e,n){return n%2?t+e:t+3*e}),0)%10)%10},c=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),-1!==t.search(/^[0-9]{7}$/)&&(t+=f(t)),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{8}$/)&&+this.data[7]===f(this.data)}},{key:"leftText",value:function(){return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"leftText",this).call(this,0,4)}},{key:"leftEncode",value:function(){var t=this.data.substr(0,4);return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"leftEncode",this).call(this,t,"LLLL")}},{key:"rightText",value:function(){return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"rightText",this).call(this,4,4)}},{key:"rightEncode",value:function(){var t=this.data.substr(4,4);return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"rightEncode",this).call(this,t,"RRRR")}}]),e}(u.default);e.default=c},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),o=n(2),i=u(n(3)),a=u(n(0));function u(t){return t&&t.__esModule?t:{default:t}}var f=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{5}$/)}},{key:"encode",value:function(){var t,e=o.EAN5_STRUCTURE[(t=this.data,t.split("").map((function(t){return+t})).reduce((function(t,e,n){return n%2?t+9*e:t+3*e}),0)%10)];return{data:"1011"+(0,i.default)(this.data,e,"01"),text:this.text}}}]),e}(a.default);e.default=f},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),o=n(2),i=a(n(3));function a(t){return t&&t.__esModule?t:{default:t}}var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{2}$/)}},{key:"encode",value:function(){var t=o.EAN2_STRUCTURE[parseInt(this.data)%4];return{data:"1011"+(0,i.default)(this.data,t,"01"),text:this.text}}}]),e}(a(n(0)).default);e.default=u},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),o=u(n(3)),i=u(n(0)),a=n(9);function u(t){return t&&t.__esModule?t:{default:t}}function f(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}var c=["XX00000XXX","XX10000XXX","XX20000XXX","XXX00000XX","XXXX00000X","XXXXX00005","XXXXX00006","XXXXX00007","XXXXX00008","XXXXX00009"],s=[["EEEOOO","OOOEEE"],["EEOEOO","OOEOEE"],["EEOOEO","OOEEOE"],["EEOOOE","OOEEEO"],["EOEEOO","OEOOEE"],["EOOEEO","OEEOOE"],["EOOOEE","OEEEOO"],["EOEOEO","OEOEOE"],["EOEOOE","OEOEEO"],["EOOEOE","OEEOEO"]],l=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e);var r=f(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));if(r.isValid=!1,-1!==t.search(/^[0-9]{6}$/))r.middleDigits=t,r.upcA=p(t,"0"),r.text=n.text||""+r.upcA[0]+t+r.upcA[r.upcA.length-1],r.isValid=!0;else{if(-1===t.search(/^[01][0-9]{7}$/))return f(r);if(r.middleDigits=t.substring(1,t.length-1),r.upcA=p(r.middleDigits,t[0]),r.upcA[r.upcA.length-1]!==t[t.length-1])return f(r);r.isValid=!0}return r.displayValue=n.displayValue,n.fontSize>10*n.width?r.fontSize=10*n.width:r.fontSize=n.fontSize,r.guardHeight=n.height+r.fontSize/2+n.textMargin,r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"valid",value:function(){return this.isValid}},{key:"encode",value:function(){return this.options.flat?this.flatEncoding():this.guardedEncoding()}},{key:"flatEncoding",value:function(){var t="";return t+="101",t+=this.encodeMiddleDigits(),{data:t+="010101",text:this.text}}},{key:"guardedEncoding",value:function(){var t=[];return this.displayValue&&t.push({data:"00000000",text:this.text[0],options:{textAlign:"left",fontSize:this.fontSize}}),t.push({data:"101",options:{height:this.guardHeight}}),t.push({data:this.encodeMiddleDigits(),text:this.text.substring(1,7),options:{fontSize:this.fontSize}}),t.push({data:"010101",options:{height:this.guardHeight}}),this.displayValue&&t.push({data:"00000000",text:this.text[7],options:{textAlign:"right",fontSize:this.fontSize}}),t}},{key:"encodeMiddleDigits",value:function(){var t=this.upcA[0],e=this.upcA[this.upcA.length-1],n=s[parseInt(e)][parseInt(t)];return(0,o.default)(this.middleDigits,n)}}]),e}(i.default);function p(t,e){for(var n=parseInt(t[t.length-1]),r=c[n],o="",i=0,u=0;u<r.length;u++){var f=r[u];o+="X"===f?t[i++]:f}return""+(o=""+e+o)+(0,a.checksum)(o)}e.default=l},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.ITF14=e.ITF=void 0;var r=i(n(10)),o=i(n(33));function i(t){return t&&t.__esModule?t:{default:t}}e.ITF=r.default,e.ITF14=o.default},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});e.START_BIN="1010",e.END_BIN="11101",e.BINARIES=["00110","10001","01001","11000","00101","10100","01100","00011","10010","01010"]},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(10),a=(r=i)&&r.__esModule?r:{default:r};var u=function(t){var e=t.substr(0,13).split("").map((function(t){return parseInt(t,10)})).reduce((function(t,e,n){return t+e*(3-n%2*2)}),0);return 10*Math.ceil(e/10)-e},f=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),-1!==t.search(/^[0-9]{13}$/)&&(t+=u(t)),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{14}$/)&&+this.data[13]===u(this.data)}}]),e}(a.default);e.default=f},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.MSI1110=e.MSI1010=e.MSI11=e.MSI10=e.MSI=void 0;var r=f(n(4)),o=f(n(35)),i=f(n(36)),a=f(n(37)),u=f(n(38));function f(t){return t&&t.__esModule?t:{default:t}}e.MSI=r.default,e.MSI10=o.default,e.MSI11=i.default,e.MSI1010=a.default,e.MSI1110=u.default},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=n(4),i=(r=o)&&r.__esModule?r:{default:r},a=n(6);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t+(0,a.mod10)(t),n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(i.default);e.default=u},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=n(4),i=(r=o)&&r.__esModule?r:{default:r},a=n(6);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t+(0,a.mod11)(t),n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(i.default);e.default=u},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=n(4),i=(r=o)&&r.__esModule?r:{default:r},a=n(6);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),t+=(0,a.mod10)(t),t+=(0,a.mod10)(t),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(i.default);e.default=u},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=n(4),i=(r=o)&&r.__esModule?r:{default:r},a=n(6);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),t+=(0,a.mod11)(t),t+=(0,a.mod10)(t),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(i.default);e.default=u},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.pharmacode=void 0;var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(0);var a=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e);var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return r.number=parseInt(t,10),r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"encode",value:function(){for(var t=this.number,e="";!isNaN(t)&&0!=t;)t%2==0?(e="11100"+e,t=(t-2)/2):(e="100"+e,t=(t-1)/2);return{data:e=e.slice(0,-2),text:this.text}}},{key:"valid",value:function(){return this.number>=3&&this.number<=131070}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);e.pharmacode=a},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.codabar=void 0;var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(0);var a=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),0===t.search(/^[0-9\-\$\:\.\+\/]+$/)&&(t="A"+t+"A");var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t.toUpperCase(),n));return r.text=r.options.text||r.text.replace(/[A-D]/g,""),r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[A-D][0-9\-\$\:\.\+\/]+[A-D]$/)}},{key:"encode",value:function(){for(var t=[],e=this.getEncodings(),n=0;n<this.data.length;n++)t.push(e[this.data.charAt(n)]),n!==this.data.length-1&&t.push("0");return{text:this.text,data:t.join("")}}},{key:"getEncodings",value:function(){return{0:"101010011",1:"101011001",2:"101001011",3:"110010101",4:"101101001",5:"110101001",6:"100101011",7:"100101101",8:"100110101",9:"110100101","-":"101001101",$:"101100101",":":"1101011011","/":"1101101011",".":"1101101101","+":"1011011011",A:"1011001001",B:"1001001011",C:"1010010011",D:"1010011001"}}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);e.codabar=a},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.CODE93FullASCII=e.CODE93=void 0;var r=i(n(11)),o=i(n(43));function i(t){return t&&t.__esModule?t:{default:t}}e.CODE93=r.default,e.CODE93FullASCII=o.default},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});e.SYMBOLS=["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","-","."," ","$","/","+","%","($)","(%)","(/)","(+)","ÿ"],e.BINARIES=["100010100","101001000","101000100","101000010","100101000","100100100","100100010","101010000","100010010","100001010","110101000","110100100","110100010","110010100","110010010","110001010","101101000","101100100","101100010","100110100","100011010","101011000","101001100","101000110","100101100","100010110","110110100","110110010","110101100","110100110","110010110","110011010","101101100","101100110","100110110","100111010","100101110","111010100","111010010","111001010","101101110","101110110","110101110","100100110","111011010","111010110","100110010","101011110"],e.MULTI_SYMBOLS={"\0":["(%)","U"],"":["($)","A"],"":["($)","B"],"":["($)","C"],"":["($)","D"],"":["($)","E"],"":["($)","F"],"":["($)","G"],"\b":["($)","H"],"\t":["($)","I"],"\n":["($)","J"],"\v":["($)","K"],"\f":["($)","L"],"\r":["($)","M"],"":["($)","N"],"":["($)","O"],"":["($)","P"],"":["($)","Q"],"":["($)","R"],"":["($)","S"],"":["($)","T"],"":["($)","U"],"":["($)","V"],"":["($)","W"],"":["($)","X"],"":["($)","Y"],"":["($)","Z"],"":["(%)","A"],"":["(%)","B"],"":["(%)","C"],"":["(%)","D"],"":["(%)","E"],"!":["(/)","A"],'"':["(/)","B"],"#":["(/)","C"],"&":["(/)","F"],"'":["(/)","G"],"(":["(/)","H"],")":["(/)","I"],"*":["(/)","J"],",":["(/)","L"],":":["(/)","Z"],";":["(%)","F"],"<":["(%)","G"],"=":["(%)","H"],">":["(%)","I"],"?":["(%)","J"],"@":["(%)","V"],"[":["(%)","K"],"\\":["(%)","L"],"]":["(%)","M"],"^":["(%)","N"],_:["(%)","O"],"`":["(%)","W"],a:["(+)","A"],b:["(+)","B"],c:["(+)","C"],d:["(+)","D"],e:["(+)","E"],f:["(+)","F"],g:["(+)","G"],h:["(+)","H"],i:["(+)","I"],j:["(+)","J"],k:["(+)","K"],l:["(+)","L"],m:["(+)","M"],n:["(+)","N"],o:["(+)","O"],p:["(+)","P"],q:["(+)","Q"],r:["(+)","R"],s:["(+)","S"],t:["(+)","T"],u:["(+)","U"],v:["(+)","V"],w:["(+)","W"],x:["(+)","X"],y:["(+)","Y"],z:["(+)","Z"],"{":["(%)","P"],"|":["(%)","Q"],"}":["(%)","R"],"~":["(%)","S"],"":["(%)","T"]}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(11);var a=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return/^[\x00-\x7f]+$/.test(this.data)}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);e.default=a},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.GenericBarcode=void 0;var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(0);var a=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"encode",value:function(){return{data:"10101010101010101010101010101010101010101",text:this.text}}},{key:"valid",value:function(){return!0}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);e.GenericBarcode=a},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(t){var e=[];return function t(n){if(Array.isArray(n))for(var r=0;r<n.length;r++)t(n[r]);else n.text=n.text||"",n.data=n.data||"",e.push(n)}(t),e}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(t){return t.marginTop=t.marginTop||t.margin,t.marginBottom=t.marginBottom||t.margin,t.marginRight=t.marginRight||t.margin,t.marginLeft=t.marginLeft||t.margin,t}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(t){return typeof t}:function(t){return t&&"function"==typeof Symbol&&t.constructor===Symbol&&t!==Symbol.prototype?"symbol":typeof t},o=u(n(48)),i=u(n(49)),a=n(15);function u(t){return t&&t.__esModule?t:{default:t}}function f(t){if("string"==typeof t)return function(t){var e=document.querySelectorAll(t);if(0===e.length)return;for(var n=[],r=0;r<e.length;r++)n.push(f(e[r]));return n}(t);if(Array.isArray(t)){for(var e=[],n=0;n<t.length;n++)e.push(f(t[n]));return e}if("undefined"!=typeof HTMLCanvasElement&&t instanceof HTMLImageElement)return u=t,{element:c=document.createElement("canvas"),options:(0,o.default)(u),renderer:i.default.CanvasRenderer,afterRender:function(){u.setAttribute("src",c.toDataURL())}};if(t&&t.nodeName&&"svg"===t.nodeName.toLowerCase()||"undefined"!=typeof SVGElement&&t instanceof SVGElement)return{element:t,options:(0,o.default)(t),renderer:i.default.SVGRenderer};if("undefined"!=typeof HTMLCanvasElement&&t instanceof HTMLCanvasElement)return{element:t,options:(0,o.default)(t),renderer:i.default.CanvasRenderer};if(t&&t.getContext)return{element:t,renderer:i.default.CanvasRenderer};if(t&&"object"===(void 0===t?"undefined":r(t))&&!t.nodeName)return{element:t,renderer:i.default.ObjectRenderer};throw new a.InvalidElementException;var u,c}e.default=f},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=i(n(12)),o=i(n(13));function i(t){return t&&t.__esModule?t:{default:t}}e.default=function(t){var e={};for(var n in o.default)o.default.hasOwnProperty(n)&&(t.hasAttribute("jsbarcode-"+n.toLowerCase())&&(e[n]=t.getAttribute("jsbarcode-"+n.toLowerCase())),t.hasAttribute("data-"+n.toLowerCase())&&(e[n]=t.getAttribute("data-"+n.toLowerCase())));return e.value=t.getAttribute("jsbarcode-value")||t.getAttribute("data-value"),e=(0,r.default)(e)}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=a(n(50)),o=a(n(51)),i=a(n(52));function a(t){return t&&t.__esModule?t:{default:t}}e.default={CanvasRenderer:r.default,SVGRenderer:o.default,ObjectRenderer:i.default}},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(7),a=(r=i)&&r.__esModule?r:{default:r},u=n(14);var f=function(){function t(e,n,r){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.canvas=e,this.encodings=n,this.options=r}return o(t,[{key:"render",value:function(){if(!this.canvas.getContext)throw new Error("The browser does not support canvas.");this.prepareCanvas();for(var t=0;t<this.encodings.length;t++){var e=(0,a.default)(this.options,this.encodings[t].options);this.drawCanvasBarcode(e,this.encodings[t]),this.drawCanvasText(e,this.encodings[t]),this.moveCanvasDrawing(this.encodings[t])}this.restoreCanvas()}},{key:"prepareCanvas",value:function(){var t=this.canvas.getContext("2d");t.save(),(0,u.calculateEncodingAttributes)(this.encodings,this.options,t);var e=(0,u.getTotalWidthOfEncodings)(this.encodings),n=(0,u.getMaximumHeightOfEncodings)(this.encodings);this.canvas.width=e+this.options.marginLeft+this.options.marginRight,this.canvas.height=n,t.clearRect(0,0,this.canvas.width,this.canvas.height),this.options.background&&(t.fillStyle=this.options.background,t.fillRect(0,0,this.canvas.width,this.canvas.height)),t.translate(this.options.marginLeft,0)}},{key:"drawCanvasBarcode",value:function(t,e){var n,r=this.canvas.getContext("2d"),o=e.data;n="top"==t.textPosition?t.marginTop+t.fontSize+t.textMargin:t.marginTop,r.fillStyle=t.lineColor;for(var i=0;i<o.length;i++){var a=i*t.width+e.barcodePadding;"1"===o[i]?r.fillRect(a,n,t.width,t.height):o[i]&&r.fillRect(a,n,t.width,t.height*o[i])}}},{key:"drawCanvasText",value:function(t,e){var n,r,o=this.canvas.getContext("2d"),i=t.fontOptions+" "+t.fontSize+"px "+t.font;t.displayValue&&(r="top"==t.textPosition?t.marginTop+t.fontSize-t.textMargin:t.height+t.textMargin+t.marginTop+t.fontSize,o.font=i,"left"==t.textAlign||e.barcodePadding>0?(n=0,o.textAlign="left"):"right"==t.textAlign?(n=e.width-1,o.textAlign="right"):(n=e.width/2,o.textAlign="center"),o.fillText(e.text,n,r))}},{key:"moveCanvasDrawing",value:function(t){this.canvas.getContext("2d").translate(t.width,0)}},{key:"restoreCanvas",value:function(){this.canvas.getContext("2d").restore()}}]),t}();e.default=f},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(7),a=(r=i)&&r.__esModule?r:{default:r},u=n(14);var f="http://www.w3.org/2000/svg",c=function(){function t(e,n,r){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.svg=e,this.encodings=n,this.options=r,this.document=r.xmlDocument||document}return o(t,[{key:"render",value:function(){var t=this.options.marginLeft;this.prepareSVG();for(var e=0;e<this.encodings.length;e++){var n=this.encodings[e],r=(0,a.default)(this.options,n.options),o=this.createGroup(t,r.marginTop,this.svg);this.setGroupOptions(o,r),this.drawSvgBarcode(o,r,n),this.drawSVGText(o,r,n),t+=n.width}}},{key:"prepareSVG",value:function(){for(;this.svg.firstChild;)this.svg.removeChild(this.svg.firstChild);(0,u.calculateEncodingAttributes)(this.encodings,this.options);var t=(0,u.getTotalWidthOfEncodings)(this.encodings),e=(0,u.getMaximumHeightOfEncodings)(this.encodings),n=t+this.options.marginLeft+this.options.marginRight;this.setSvgAttributes(n,e),this.options.background&&this.drawRect(0,0,n,e,this.svg).setAttribute("fill",this.options.background)}},{key:"drawSvgBarcode",value:function(t,e,n){var r,o=n.data;r="top"==e.textPosition?e.fontSize+e.textMargin:0;for(var i=0,a=0,u=0;u<o.length;u++)a=u*e.width+n.barcodePadding,"1"===o[u]?i++:i>0&&(this.drawRect(a-e.width*i,r,e.width*i,e.height,t),i=0);i>0&&this.drawRect(a-e.width*(i-1),r,e.width*i,e.height,t)}},{key:"drawSVGText",value:function(t,e,n){var r,o,i=this.document.createElementNS(f,"text");e.displayValue&&(i.setAttribute("font-family",e.font),i.setAttribute("font-size",e.fontSize),e.fontOptions.includes("bold")&&i.setAttribute("font-weight","bold"),e.fontOptions.includes("italic")&&i.setAttribute("font-style","italic"),o="top"==e.textPosition?e.fontSize-e.textMargin:e.height+e.textMargin+e.fontSize,"left"==e.textAlign||n.barcodePadding>0?(r=0,i.setAttribute("text-anchor","start")):"right"==e.textAlign?(r=n.width-1,i.setAttribute("text-anchor","end")):(r=n.width/2,i.setAttribute("text-anchor","middle")),i.setAttribute("x",r),i.setAttribute("y",o),i.appendChild(this.document.createTextNode(n.text)),t.appendChild(i))}},{key:"setSvgAttributes",value:function(t,e){var n=this.svg;n.setAttribute("width",t+"px"),n.setAttribute("height",e+"px"),n.setAttribute("x","0px"),n.setAttribute("y","0px"),n.setAttribute("viewBox","0 0 "+t+" "+e),n.setAttribute("xmlns",f),n.setAttribute("version","1.1")}},{key:"createGroup",value:function(t,e,n){var r=this.document.createElementNS(f,"g");return r.setAttribute("transform","translate("+t+", "+e+")"),n.appendChild(r),r}},{key:"setGroupOptions",value:function(t,e){t.setAttribute("fill",e.lineColor)}},{key:"drawRect",value:function(t,e,n,r,o){var i=this.document.createElementNS(f,"rect");return i.setAttribute("x",t),i.setAttribute("y",e),i.setAttribute("width",n),i.setAttribute("height",r),o.appendChild(i),i}}]),t}();e.default=c},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}();var o=function(){function t(e,n,r){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.object=e,this.encodings=n,this.options=r}return r(t,[{key:"render",value:function(){this.object.encodings=this.encodings}}]),t}();e.default=o},function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}();var o=function(){function t(e){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.api=e}return r(t,[{key:"handleCatch",value:function(t){if("InvalidInputException"!==t.name)throw t;if(this.api._options.valid===this.api._defaults.valid)throw t.message;this.api._options.valid(!1),this.api.render=function(){}}},{key:"wrapBarcodeCall",value:function(t){try{var e=t.apply(void 0,arguments);return this.api._options.valid(!0),e}catch(t){return this.handleCatch(t),this.api}}}]),t}();e.default=o}]);
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   Inventory Location Label Printer — single-file replacement for
+   app.py (Eel) + BarTender 3Hx4W_InvLoc_DownArrowByZone.btw
+   Sequencing logic is a 1:1 port of app.py (verified identical output).
+   ===================================================================== */
+
+// ---------- state ----------
+const state = { lowers: [], uppers: [] };          // same shape as the Python app
+const settings = { format: "ITF", arrow: "auto", copies: 1, printSize: "label" };
+let sections = null;            // Map(key -> {sequence_numbers,count,start_location,end_location,rows})
+let allRows = null;             // full sorted list
+let queue = null;               // {key, rows:[...]} currently loaded section
+let qi = 0;                     // index within queue
+let sessionPrinted = 0;
+
+const $ = (s, r) => (r || document).querySelector(s);
+const p2 = (n) => String(n).padStart(2, "0");
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- core logic (mirrors app.py exactly) ----------
+function generateLocationsData(){
+  if(!state.lowers.length && !state.uppers.length) return null;
+  const data = [];
+  const addZones = (zones) => {
+    for(const zone of zones){
+      const zgRz = zone.zg_rz;
+      const aiKeys = Object.keys(zone.ai_dict).map(Number).sort((a,b)=>a-b);
+      for(const ai of aiKeys){
+        const ranges = zone.ai_dict[ai];
+        for(let bi = ranges.bi[0]; bi <= ranges.bi[1]; bi++){
+          for(let ro = ranges.ro[0]; ro <= ranges.ro[1]; ro++){
+            data.push({
+              location: `${zgRz}${p2(ai)}${p2(bi)}${p2(ro)}`,
+              ZG: zgRz.slice(0,2), RZ: zgRz.slice(2),
+              ai: p2(ai), bi: p2(bi), ro: p2(ro)
+            });
+          }
+        }
+      }
+    }
+  };
+  addZones(state.lowers);
+  addZones(state.uppers);
+  if(!data.length) return null;
+  data.sort((a,b)=>{                               // sort by ZG,RZ,ai,ro,bi — same as pandas
+    const ka = a.ZG+a.RZ+a.ai+a.ro+a.bi, kb = b.ZG+b.RZ+b.ai+b.ro+b.bi;
+    return ka<kb?-1:ka>kb?1:0;
+  });
+  return data;
+}
+const isLowerLoc = (loc) => state.lowers.some(z => loc.startsWith(z.zg_rz));
+const isUpperLoc = (loc) => state.uppers.some(z => loc.startsWith(z.zg_rz));
+
+function analyzePrintingSequence(){
+  const sorted = generateLocationsData();
+  if(!sorted) return null;
+  sorted.forEach((r,i)=> r.sequence = i+1);
+
+  const secs = new Map();
+  const lowRos = new Set();
+  for(const r of sorted) if(isLowerLoc(r.location)) lowRos.add(parseInt(r.ro,10));
+  for(const ro of [...lowRos].sort((a,b)=>a-b)){
+    secs.set(`lowers_ro${ro}_odds`,  {sequence_numbers:[], locations:[], rows:[]});
+    secs.set(`lowers_ro${ro}_evens`, {sequence_numbers:[], locations:[], rows:[]});
+  }
+  secs.set("uppers_odds",  {sequence_numbers:[], locations:[], rows:[]});
+  secs.set("uppers_evens", {sequence_numbers:[], locations:[], rows:[]});
+
+  for(const r of sorted){
+    const bi = parseInt(r.bi,10), ro = parseInt(r.ro,10);
+    let key = null;
+    if(isLowerLoc(r.location))      key = (bi % 2 === 1) ? `lowers_ro${ro}_odds` : `lowers_ro${ro}_evens`;
+    else if(isUpperLoc(r.location)) key = (bi % 2 === 1) ? "uppers_odds" : "uppers_evens";
+    if(key){ const s = secs.get(key); s.sequence_numbers.push(r.sequence); s.locations.push(r.location); s.rows.push(r); }
+  }
+
+  const result = new Map();
+  for(const [k,s] of secs){
+    if(s.sequence_numbers.length){
+      result.set(k, {
+        sequence_numbers: s.sequence_numbers,
+        count: s.sequence_numbers.length,
+        start_location: s.locations[0],
+        end_location: s.locations[s.locations.length-1],
+        rows: s.rows
+      });
+    }
+  }
+  return { sections: result, rows: sorted };
+}
+
+// ---------- label rendering ----------
+function renderBarcode(svg, value){
+  try{
+    JsBarcode(svg, value, {format: settings.format, displayValue:false, margin:0,
+                           width:2, height:100, background:"transparent", lineColor:"#000"});
+    const w = parseFloat(svg.getAttribute("width")) || 200;
+    const h = parseFloat(svg.getAttribute("height")) || 100;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.removeAttribute("width"); svg.removeAttribute("height");
+    svg.setAttribute("preserveAspectRatio","none");
+    return true;
+  }catch(e){ svg.innerHTML=""; return false; }
+}
+function arrowFor(row){
+  if(settings.arrow === "down") return "down";
+  if(settings.arrow === "up")   return "up";
+  if(settings.arrow === "none") return null;
+  // auto: lowers row 01 → ▼ down; lowers row 02+ and all uppers → ▲ up.
+  // If ro isn't numeric (design placeholders) or no zones are defined yet,
+  // fall back to the direction stored in the .btw itself.
+  const ro = parseInt(row.ro, 10);
+  const noZones = !state.lowers.length && !state.uppers.length;
+  if(isNaN(ro) || noZones) return (LAYOUT && LAYOUT.arrow && LAYOUT.arrow.down === false) ? "up" : "down";
+  return (isLowerLoc(row.location) && ro === 1) ? "down" : "up";
+}
+const ARROW_PATH = '<path d="M13 0h8v162h13L17 195 0 162h13z"/>'; // thin stem, triangular head (as Darrow.bmp)
+
+// ---------- label layout ----------
+// All geometry is in mils (0.001 in). THERE IS NO BUILT-IN LAYOUT:
+// everything comes from the .btw file the user opens. The geometry is
+// auto-calibrated from the render BarTender itself saved inside that file,
+// so the fields sit exactly on the file's own picture.
+const CAP_CENTER = 0.485; // measured empirically: top = yC - CAP_CENTER*font puts the rendered digit cap-center exactly on yC (Arial bold, line-height 1)
+const CAL_RIGHT_EDGE = { RSV_zone: 3365, bin: 2460 };   // byte-parse fallback only
+const FIELD_ROLE = { zone_group:"ZG", RSV_zone:"RZ", aisle:"ai", bin:"bi", row:"ro" };
+// Fallback barcode/arrow values used only if a .btw's render can't be analyzed.
+const FALLBACK = {
+  barcode: { cx:2124, yBottom:2636, height:682, moduleMils:14.8, format:"ITF" },
+  arrow:   { x:249, yTop:386, w:362, h:1977, down:true, stemW:136, headH:318 }
+};
+let LAYOUT = null;        // set ONLY by opening a .btw
+let FILE_LAYOUT = null;   // pristine auto-calibrated copy (for "Re-map from file")
+let BTW_RENDER = null;    // BarTender's render extracted from the opened .btw
+let mapShowRef = true;
+let mapRefOpacity = 0.45;
+const cloneLayout = (l) => l ? JSON.parse(JSON.stringify(l)) : null;
+const LS_LAYOUT_KEY = "invloc_label_layout_v9";
+function persistLayout(){
+  try {
+    if(!LAYOUT) { localStorage.removeItem(LS_LAYOUT_KEY); return; }
+    localStorage.setItem(LS_LAYOUT_KEY, JSON.stringify({ layout: LAYOUT, fileLayout: FILE_LAYOUT, render: BTW_RENDER ? { dataUrl: BTW_RENDER.dataUrl, w: BTW_RENDER.w, h: BTW_RENDER.h } : null }));
+  } catch(e) {}
+}
+function loadPersistedLayout(){
+  try {
+    const s = localStorage.getItem(LS_LAYOUT_KEY);
+    if(!s) return false;
+    const j = JSON.parse(s);
+    if(j && j.layout && Array.isArray(j.layout.texts) && j.layout.barcode){
+      LAYOUT = j.layout;
+      FILE_LAYOUT = j.fileLayout || cloneLayout(j.layout);
+      BTW_RENDER = j.render || null;
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+loadPersistedLayout();
+
+function parseBtwLayout(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const n = u8.length;
+  const i32 = (o) => (o >= 0 && o + 4 <= n) ? dv.getInt32(o, true) : null;
+  const ascii = (a, b) => { let s = ""; for (let i = a; i < b && i < n; i++) { const c = u8[i]; s += (c >= 32 && c < 127) ? String.fromCharCode(c) : "."; } return s; };
+  const find = (needle, from) => {
+    const m = typeof needle === "string" ? needle.split("").map(c => c.charCodeAt(0)) : needle;
+    outer: for (let i = from; i <= n - m.length; i++) {
+      for (let j = 0; j < m.length; j++) if (u8[i + j] !== m[j]) continue outer;
+      return i;
+    }
+    return -1;
+  };
+  const findAll = (needle) => { const out = []; let p = find(needle, 0); while (p >= 0) { out.push(p); p = find(needle, p + 1); } return out; };
+
+  const notes = [];
+  if (ascii(0, 80).indexOf("Bar Tender Format File") < 0) {
+    return { ok: false, error: "Not a BarTender .btw file (missing header)." };
+  }
+  const verLine = ascii(0, 200);
+  const isV6 = /Version:\s*6\./.test(verLine.replace(/\./g, m => m));
+
+  // ---- page size: adjacent int32 pair (w,h) within 200 bytes before "LabelPage"
+  let pageW = 4000, pageH = 3000;
+  const lp = find("LabelPage", 0);
+  if (lp > 0) {
+    for (let o = lp - 4; o > lp - 200 && o >= 0; o--) {
+      const w = i32(o), h = i32(o + 4);
+      if (w !== null && h !== null && w >= 500 && w <= 24000 && h >= 500 && h <= 24000 && w !== 256 && h !== 256) {
+        pageW = w; pageH = h; break;
+      }
+    }
+  } else notes.push("LabelPage record not found; assuming 4x3 in.");
+
+  // ---- object records: strict signature discovered by byte-diffing:
+  //      [tag:word hi-bit][x:int32][yOffFromCenter:int32][alignFlag:int32 0|1][int32==1][int32==0][nameLen:byte][NAME]
+  const NAMES = ["Position", "DataSource", "Font", "InputFileDs", "Barcode", "ScreenDs"];
+  const objStart = (() => { const lp2 = find("LabelPage", 0); return lp2 > 0 ? lp2 : 0; })();
+  const objects = [];
+  for (let o = objStart; o < n - 30; o++) {
+    const tag = dv.getUint16(o, true);
+    if ((tag & 0x8000) === 0 || tag === 0xFFFF) continue;
+    const x = i32(o + 2), yOff = i32(o + 6), flag = i32(o + 10);
+    if (x === null || x < 0 || x > pageW) continue;
+    if (yOff === null || yOff < -pageH || yOff > pageH) continue;
+    if (flag !== 0 && flag !== 1) continue;
+    if (i32(o + 14) !== 1 || i32(o + 18) !== 0) continue;
+    const nameLen = u8[o + 22];
+    const nm = ascii(o + 23, o + 23 + nameLen);
+    if (!NAMES.includes(nm)) continue;
+    objects.push({ off: o, x, yCenter: yOff + Math.round(pageH / 2), right: flag === 1, name: nm });
+  }
+
+  // ---- field bindings: <table>.<field>
+  const FIELD_RE = /([A-Za-z_][A-Za-z0-9_]{1,30})\.(zone_group|RSV_zone|aisle|row|bin|location)/g;
+  const raw = ascii(0, n);
+  const bindings = [];
+  let m;
+  while ((m = FIELD_RE.exec(raw)) !== null) {
+    if (m.index > objStart) bindings.push({ off: m.index, field: m[2] });
+  }
+  // assign each binding to the object record it falls inside (pair_k .. pair_{k+1})
+  for (const ob of objects) ob.field = null;
+  for (const b of bindings) {
+    let owner = null;
+    for (const ob of objects) { if (ob.off < b.off) owner = ob; else break; }
+    if (owner && !owner.field) owner.field = b.field;
+  }
+
+  // ---- per-object spans, font size (int32 at arialSite-12) and box width (int32 at arialSite+45)
+  const fontSites = findAll("Arial").filter(p => p > objStart && u8[p - 1] === 0x22);
+  for (let k = 0; k < objects.length; k++) {
+    const ob = objects[k];
+    ob.end = (k + 1 < objects.length) ? objects[k + 1].off : n;
+    const f = fontSites.find(p => p > ob.off && p < ob.end);
+    ob.font = 700; ob.boxW = null;
+    if (f) {
+      const sz = i32(f - 12), bw = i32(f + 45);
+      if (sz && sz >= 60 && sz <= 3000) ob.font = sz;
+      if (bw && bw >= 40 && bw <= pageW) ob.boxW = bw;
+    }
+  }
+
+  // ---- barcode: Bc*Data class; after its ".location"-style binding: xdim, height, then (x, yBottom)
+  let barcode = null;
+  const bcClass = ["BcI25Data", "BcC39FullAsciiData", "BcC128Data", "BcCode128Data"].map(s => ({ s, p: find(s, objStart) })).filter(o => o.p > 0).sort((a, b) => a.p - b.p)[0];
+  if (bcClass) {
+    const fmt = bcClass.s.indexOf("I25") >= 0 ? "ITF" : (bcClass.s.indexOf("39") >= 0 ? "CODE39" : "CODE128");
+    // find the location binding after the class tag, then its short-name repeat: <len>location 01 <xdim01mil> ...
+    const bindAfter = bindings.filter(b => b.off > bcClass.p).sort((a, b) => a.off - b.off)[0];
+    if (bindAfter) {
+      const shortName = bindAfter.field;
+      let sp = find(shortName, bindAfter.off + 1);
+      while (sp > 0 && u8[sp - 1] !== shortName.length) sp = find(shortName, sp + 1);
+      if (sp > 0 && u8[sp - 1] === shortName.length) {
+        let base = sp + shortName.length;
+        if (u8[base] === 0x01) base += 1;
+        const xdim01 = i32(base);            // module width in 0.1 mil
+        const height = i32(base + 6);        // bar height in mils
+        // scan forward a little for the (x, yBottom) pair
+        let bx = null, by = null;
+        for (let o = base + 10; o < base + 60; o++) {
+          const a = i32(o), b2 = i32(o + 4);
+          if (a !== null && b2 !== null && a > 100 && a < pageW && b2 > 200 && b2 <= pageH + 200) { bx = a; by = b2; break; }
+        }
+        if (bx !== null) {
+          barcode = { format: fmt, moduleMils: (xdim01 && xdim01 > 20 && xdim01 < 1000) ? xdim01 / 10 : 14.8, height: (height && height > 100 && height < pageH) ? height : 688, x: bx, yBottom: by };
+        }
+      }
+    }
+    if (!barcode) { barcode = { format: fmt }; notes.push("Barcode geometry partially resolved; using defaults for missing values."); }
+  } else notes.push("No barcode object found.");
+
+  // ---- picture: (w,h,1) triple immediately before a *.bmp path; assign to owning object record
+  let picture = null;
+  for (const bmp of findAll(".bmp")) {
+    if (bmp < objStart || picture) continue;
+    for (let o = bmp; o > bmp - 300 && o > 0; o--) {
+      const w = i32(o), h = i32(o + 4), one = i32(o + 8);
+      if (w !== null && h !== null && one === 1 && w > 20 && w < pageW && h > 20 && h < pageH) {
+        const path = ascii(o + 13, bmp + 4);
+        if (!/[/\\]/.test(path)) break; // needs to look like a real path, not "Picture.bmp" default
+        const owner = objects.filter(ob => ob.off < o && o < ob.end)[0] || null;
+        picture = { w, h, path, down: /darrow|down/i.test(path), owner };
+        if (owner) owner.isPicture = true;
+        break;
+      }
+    }
+  }
+  if (!picture) notes.push("Arrow picture geometry not fully resolved; using defaults.");
+
+  return { ok: true, version: isV6 ? "6.x" : "unknown", pageW, pageH, objects, barcode, picture, notes };
+}
+
+// Extract the label render that BarTender itself saved inside the .btw
+// (v6.x stores a monochrome DIB right after a "BTW DIB ID" marker).
+// Returns { dataUrl, w, h } or null.
+function extractBtwPreview(bytes){
+  try{
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const marker = "BTW DIB ID";
+    let mi = -1;
+    outer: for(let i = 0; i <= u8.length - marker.length; i++){
+      for(let j = 0; j < marker.length; j++) if(u8[i+j] !== marker.charCodeAt(j)) continue outer;
+      mi = i; break;
+    }
+    if(mi < 0) return null;
+    // find BITMAPINFOHEADER (biSize=40) within 200 bytes after the marker
+    let o = -1;
+    for(let i = mi; i < Math.min(u8.length - 40, mi + 200); i++){
+      if(dv.getUint32(i, true) === 40){
+        const w = dv.getInt32(i+4, true), h = dv.getInt32(i+8, true);
+        const planes = dv.getUint16(i+12, true), bpp = dv.getUint16(i+14, true);
+        if(w > 10 && w < 5000 && Math.abs(h) > 10 && Math.abs(h) < 5000 && planes === 1 && (bpp === 1 || bpp === 4 || bpp === 8 || bpp === 24)){ o = i; break; }
+      }
+    }
+    if(o < 0) return null;
+    const w = dv.getInt32(o+4, true), hRaw = dv.getInt32(o+8, true), bpp = dv.getUint16(o+14, true);
+    const h = Math.abs(hRaw), topDown = hRaw < 0;
+    const palEntries = bpp <= 8 ? (1 << bpp) : 0;
+    const pixOff = o + 40 + palEntries*4;
+    const rowBytes = ((w*bpp + 31) >> 5) << 2;
+    if(pixOff + rowBytes*h > u8.length) return null;
+    // palette (RGBQUAD: B,G,R,0)
+    const pal = [];
+    for(let p = 0; p < palEntries; p++){
+      const b = u8[o+40+p*4], g = u8[o+40+p*4+1], r = u8[o+40+p*4+2];
+      pal.push([r,g,b]);
+    }
+    // First pass: decode dark/light per pixel, tracking the dark bounding box.
+    // BarTender's render pads around a border frame; the frame IS the label edge,
+    // so we crop to the dark bbox so the underlay maps 1:1 onto the 4x3 label.
+    const darkMap = new Uint8Array(w*h);
+    let bx0 = w, bx1 = -1, by0 = h, by1 = -1;
+    for(let y = 0; y < h; y++){
+      const srcY = topDown ? y : (h - 1 - y);
+      const rowStart = pixOff + srcY*rowBytes;
+      for(let x = 0; x < w; x++){
+        let r=255,g=255,b=255;
+        if(bpp === 1){
+          const byte = u8[rowStart + (x >> 3)];
+          const bit = (byte >> (7 - (x & 7))) & 1;
+          const c = pal[bit] || (bit ? [255,255,255] : [0,0,0]);
+          r=c[0]; g=c[1]; b=c[2];
+        } else if(bpp === 8){
+          const c = pal[u8[rowStart + x]] || [0,0,0]; r=c[0]; g=c[1]; b=c[2];
+        } else if(bpp === 24){
+          b = u8[rowStart + x*3]; g = u8[rowStart + x*3 + 1]; r = u8[rowStart + x*3 + 2];
+        } else if(bpp === 4){
+          const byte = u8[rowStart + (x >> 1)];
+          const idx = (x & 1) ? (byte & 0x0F) : (byte >> 4);
+          const c = pal[idx] || [0,0,0]; r=c[0]; g=c[1]; b=c[2];
+        }
+        const lum = (r*299 + g*587 + b*114) / 1000;
+        if(lum < 128){
+          darkMap[y*w + x] = 1;
+          if(x < bx0) bx0 = x; if(x > bx1) bx1 = x;
+          if(y < by0) by0 = y; if(y > by1) by1 = y;
+        }
+      }
+    }
+    if(bx1 < 0) return null;
+    const cw = bx1 - bx0 + 1, ch = by1 - by0 + 1;
+    const inkC = new Uint8Array(cw*ch);
+    const cv = document.createElement("canvas");
+    cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext("2d");
+    const img = ctx.createImageData(cw, ch);
+    for(let y = 0; y < ch; y++){
+      for(let x = 0; x < cw; x++){
+        if(darkMap[(y+by0)*w + (x+bx0)]){
+          inkC[y*cw + x] = 1;
+          const di = (y*cw + x)*4;
+          img.data[di]=59; img.data[di+1]=110; img.data[di+2]=165; img.data[di+3]=255;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return { dataUrl: cv.toDataURL("image/png"), w: cw, h: ch, ink: inkC };
+  } catch(e){ return null; }
+}
+
+// Derive field geometry directly from the render's ink so the live fields sit
+// exactly on BarTender's own picture. Returns a partial layout in mils, or null.
+function analyzeRender(ink, W, H){
+  try{
+    const ppx = W/4, ppy = H/3;
+    // clear the 2px frame ring
+    const core = new Uint8Array(ink);
+    for(let x = 0; x < W; x++){ core[x]=0; core[W+x]=0; core[(H-1)*W+x]=0; core[(H-2)*W+x]=0; }
+    for(let y = 0; y < H; y++){ core[y*W]=0; core[y*W+1]=0; core[y*W+W-1]=0; core[y*W+W-2]=0; }
+    // connected components (4-neighbour BFS)
+    const seen = new Uint8Array(W*H), comps = [];
+    const stack = [];
+    for(let i = 0; i < W*H; i++){
+      if(!core[i] || seen[i]) continue;
+      let x0=W,x1=0,y0=H,y1=0,area=0;
+      stack.length = 0; stack.push(i); seen[i]=1;
+      while(stack.length){
+        const p = stack.pop(); area++;
+        const px = p % W, py = (p - px)/W;
+        if(px<x0)x0=px; if(px>x1)x1=px; if(py<y0)y0=py; if(py>y1)y1=py;
+        if(px>0     && core[p-1] && !seen[p-1]){seen[p-1]=1;stack.push(p-1);}
+        if(px<W-1   && core[p+1] && !seen[p+1]){seen[p+1]=1;stack.push(p+1);}
+        if(py>0     && core[p-W] && !seen[p-W]){seen[p-W]=1;stack.push(p-W);}
+        if(py<H-1   && core[p+W] && !seen[p+W]){seen[p+W]=1;stack.push(p+W);}
+      }
+      comps.push({ area, x0:x0/ppx, x1:(x1+1)/ppx, y0:y0/ppy, y1:(y1+1)/ppy,
+                   cy:(y0+y1+1)/2/ppy, w:(x1-x0+1)/ppx, h:(y1-y0+1)/ppy,
+                   py0:y0, py1:y1, px0:x0, px1:x1 });
+    }
+    if(comps.length < 8) return null;
+    const MIL = v => Math.round(v*1000);
+    // arrow: tallest component
+    let arrowC = comps[0];
+    for(const c of comps) if(c.h > arrowC.h) arrowC = c;
+    if(arrowC.h < 1.0) return null;
+    // arrow direction: widest quarter top vs bottom
+    const qh = Math.max(1, (arrowC.py1 - arrowC.py0 + 1) >> 2);
+    let topw = 0, botw = 0;
+    for(let y = arrowC.py0; y < arrowC.py0 + qh; y++){ let c=0; for(let x=arrowC.px0;x<=arrowC.px1;x++) if(core[y*W+x])c++; if(c>topw)topw=c; }
+    for(let y = arrowC.py1 - qh + 1; y <= arrowC.py1; y++){ let c=0; for(let x=arrowC.px0;x<=arrowC.px1;x++) if(core[y*W+x])c++; if(c>botw)botw=c; }
+    const rest1 = comps.filter(c => c !== arrowC);
+    // barcode: thin tall bars, lower area
+    const bars = rest1.filter(c => c.h > 0.4 && c.w < 0.12 && c.cy > 1.9);
+    const rest2 = rest1.filter(c => !bars.includes(c));
+    // rows
+    const band = (lo,hi) => rest2.filter(c => c.cy >= lo && c.cy < hi).sort((a,b)=>a.x0-b.x0);
+    const groupRow = (cs) => {
+      const groups = [];
+      for(const c of cs){
+        const g = groups[groups.length-1];
+        if(g && c.x0 - g.x1 < 0.16){
+          g.x1 = Math.max(g.x1, c.x1); g.x0 = Math.min(g.x0, c.x0);
+          g.y0 = Math.min(g.y0, c.y0); g.y1 = Math.max(g.y1, c.y1);
+          g.area += c.area;
+        } else groups.push({x0:c.x0,x1:c.x1,y0:c.y0,y1:c.y1,area:c.area});
+      }
+      const words = [], dots = [];
+      for(const g of groups){
+        if(g.area < 20 && (g.x1-g.x0) < 0.14 && (g.y1-g.y0) < 0.14) dots.push(g);
+        else words.push(g);
+      }
+      return {words, dots};
+    };
+    const r1 = groupRow(band(0, 1.05)), r2 = groupRow(band(1.05, 1.9));
+    if(r1.words.length < 2 || r2.words.length < 3) return null;
+    const base1 = Math.max(...r1.words.map(g=>g.y1));
+    const capH  = base1 - Math.min(...r1.words.map(g=>g.y0));
+    const font  = capH / 0.716;
+    const base2 = Math.max(...r2.words.map(g=>g.y1));
+    const yC1 = base1 - 0.716*font/2, yC2 = base2 - 0.716*font/2;
+    const roles1 = ["ZG","RZ"], roles2 = ["ai","bi","ro"];
+    const texts = [];
+    r1.words.slice(0,2).forEach((g,i) => texts.push({ role:roles1[i], cx:MIL((g.x0+g.x1)/2), yC:MIL(yC1), font:MIL(font) }));
+    r2.words.slice(0,3).forEach((g,i) => texts.push({ role:roles2[i], cx:MIL((g.x0+g.x1)/2), yC:MIL(yC2), font:MIL(font) }));
+    const dots = [...r1.dots, ...r2.dots].map(g => ({ cx:MIL((g.x0+g.x1)/2), cy:MIL((g.y0+g.y1)/2), d:Math.min(90, Math.max(40, MIL(((g.x1-g.x0)+(g.y1-g.y0))/2))) }));
+    // arrow silhouette from the file: per-row widths give stem width & head height
+    const rowW = [];
+    for(let y = arrowC.py0; y <= arrowC.py1; y++){ let c=0; for(let x=arrowC.px0;x<=arrowC.px1;x++) if(core[y*W+x])c++; rowW.push(c); }
+    const down = botw > topw;
+    const stemRows = down ? rowW.slice(0, Math.floor(rowW.length*0.6)) : rowW.slice(Math.ceil(rowW.length*0.4));
+    const sorted = stemRows.slice().sort((a,b)=>a-b);
+    const stemPx = sorted[Math.floor(sorted.length/2)] || 1;
+    let headRows = 0;
+    if(down){
+      let first = -1;
+      for(let r = 0; r < rowW.length; r++){ if(rowW[r] > stemPx*1.4){ first = r; break; } }
+      headRows = first >= 0 ? (rowW.length - first) : Math.round(rowW.length * 0.16);
+    } else {
+      let last = -1;
+      for(let r = rowW.length - 1; r >= 0; r--){ if(rowW[r] > stemPx*1.4){ last = r; break; } }
+      headRows = last >= 0 ? (last + 1) : Math.round(rowW.length * 0.16);
+    }
+    const arrow = { x:MIL(arrowC.x0), yTop:MIL(arrowC.y0), w:MIL(arrowC.w), h:MIL(arrowC.h), down,
+                    stemW:MIL(stemPx/ppx), headH:MIL(headRows/ppy) };
+    let barcode = null;
+    if(bars.length >= 3){
+      const bxa = Math.min(...bars.map(c=>c.x0)), bxb = Math.max(...bars.map(c=>c.x1));
+      // Barcode is CENTER-anchored: BarTender grows the bars outward from the
+      // middle of the object, so real data stays centered where the sample sat.
+      barcode = { cx:MIL((bxa+bxb)/2), yBottom:MIL(Math.max(...bars.map(c=>c.y1))),
+                  height:MIL(Math.max(...bars.map(c=>c.y1)) - Math.min(...bars.map(c=>c.y0))) };
+    }
+    return { texts, dots, arrow, barcode };
+  } catch(e){ return null; }
+}
+
+function layoutFromParsed(p, filename){  const texts = [], dots = []; const notes = (p.notes || []).slice();
+  for(const o of p.objects){
+    if(o.isPicture) continue;
+    if(o.field && FIELD_ROLE[o.field]){
+      // Byte-parse fallback only (used when the file has no render):
+      // derive a center from the parsed left-x or right-edge and box width.
+      // When a render exists, analyzeRender() overrides these with exact centers.
+      let cx;
+      if(o.right){
+        const re = CAL_RIGHT_EDGE[o.field] || (o.x + (o.boxW || 1000));
+        cx = re - Math.round((o.boxW || 600) / 2);
+        notes.push('Center of "' + o.field + '" estimated from its box.');
+      } else {
+        cx = o.x + Math.round((o.boxW || 600) / 2);
+      }
+      texts.push({ role: FIELD_ROLE[o.field], cx: cx, yC: o.yCenter, font: o.font });
+    } else if(!o.field){
+      dots.push({ cx: o.x + Math.round(0.075 * o.font), cy: o.yCenter + Math.round(0.1325 * o.font), d: Math.max(30, Math.round(0.128 * o.font)) });
+    }
+  }
+  let barcode = Object.assign({}, FALLBACK.barcode);
+  if(p.barcode && p.barcode.x != null){
+    // center-anchored: estimate center from the sample's left edge + half a typical sample width
+    barcode = { cx:p.barcode.x + 180, yBottom:p.barcode.yBottom, height:p.barcode.height, moduleMils:p.barcode.moduleMils, format:p.barcode.format || "ITF" };
+    notes.push("Barcode center estimated (no render in file).");
+  } else if(p.barcode && p.barcode.format){
+    barcode = Object.assign({}, FALLBACK.barcode, { format: p.barcode.format });
+  }
+  let arrow = Object.assign({}, FALLBACK.arrow);
+  if(p.picture){
+    const own = p.picture.owner;
+    arrow = { x: own ? own.x : 250, yTop: own ? (own.yCenter - Math.round(p.picture.h / 2)) : 375,
+              w: p.picture.w, h: p.picture.h, down: !!p.picture.down };
+  }
+  const missing = ["ZG","RZ","ai","bi","ro"].filter(r => !texts.some(t => t.role === r));
+  if(missing.length) notes.push("Fields not found in template: " + missing.join(", "));
+  return { source: filename, pageW: p.pageW, pageH: p.pageH, texts, dots, barcode, arrow, notes };
+}
+
+function buildLabel(row){
+  const lab = document.createElement("div");
+  if(!LAYOUT){ lab.className = "label"; return lab; }
+  lab.className = "label";
+  const L = LAYOUT;
+  const IN = v => (v / 1000).toFixed(3) + "in";
+  for(const t of L.texts){
+    const s = document.createElement("span");
+    s.className = "lel";
+    s.dataset.mid = "t:" + t.role;
+    s.textContent = row[t.role] != null ? row[t.role] : "";
+    s.style.fontSize = IN(t.font);
+    s.style.top = IN(t.yC - Math.round(CAP_CENTER * t.font));
+    if(t.cx != null){ s.style.left = IN(t.cx); s.style.transform = "translateX(-50%)"; s.style.textAlign = "center"; }
+    else if(t.right){ s.style.right = IN(L.pageW - t.rightEdge); }
+    else { s.style.left = IN(t.x); }
+    lab.appendChild(s);
+  }
+  L.dots.forEach((d, di) => {
+    const el = document.createElement("i");
+    el.className = "ldot";
+    el.dataset.mid = "d:" + di;
+    el.style.left = IN(d.cx - d.d / 2); el.style.top = IN(d.cy - d.d / 2);
+    el.style.width = IN(d.d); el.style.height = IN(d.d);
+    lab.appendChild(el);
+  });
+  const dir = arrowFor(row);
+  if(dir && L.arrow){
+    const a = document.createElement("div");
+    a.className = "larr";
+    a.dataset.mid = "arrow";
+    a.style.left = IN(L.arrow.x); a.style.top = IN(L.arrow.yTop);
+    a.style.width = IN(L.arrow.w); a.style.height = IN(L.arrow.h);
+    // Arrow drawn with the exact proportions measured from the .btw's own render
+    // (stem width + head height), so it matches the file — not a generic shape.
+    let inner;
+    if(L.arrow.stemW != null && L.arrow.headH != null){
+      const w = L.arrow.w, h = L.arrow.h;
+      const s = Math.min(w, Math.max(20, L.arrow.stemW));
+      const hh = Math.min(h - 20, Math.max(40, L.arrow.headH));
+      const sx = (w - s) / 2;
+      const path = "M" + sx + " 0 h" + s + " v" + (h - hh) + " h" + sx + " L" + (w/2) + " " + h + " L0 " + (h - hh) + " h" + sx + " z";
+      inner = '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" class="' + (dir === "up" ? "up" : "") + '" aria-hidden="true"><path d="' + path + '"/></svg>';
+    } else {
+      inner = '<svg viewBox="0 0 34 195" preserveAspectRatio="none" class="' + (dir === "up" ? "up" : "") + '" aria-hidden="true">' + ARROW_PATH + '</svg>';
+    }
+    a.innerHTML = inner;
+    lab.appendChild(a);
+  }
+  const bc = L.barcode;
+  const bcWrap = document.createElement("div");
+  bcWrap.className = "lbc";
+  bcWrap.dataset.mid = "bc";
+  if(bc.cx != null){
+    // center-anchored: the bars grow outward from the middle, like BarTender
+    bcWrap.style.left = IN(bc.cx);
+    bcWrap.style.transform = "translateX(-50%)";
+  } else {
+    bcWrap.style.left = IN(bc.x);
+  }
+  bcWrap.style.top = IN(bc.yBottom - bc.height);
+  bcWrap.style.height = IN(bc.height);
+  bcWrap.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+  lab.appendChild(bcWrap);
+  const svg = bcWrap.querySelector("svg");
+  const ok = renderBarcode(svg, row.location);
+  if(ok){
+    const vb = (svg.getAttribute("viewBox") || "0 0 200 100").split(/\s+/);
+    const modules = (parseFloat(vb[2]) || 200) / 2;   // JsBarcode width:2 => 2px per module
+    svg.style.width = ((modules * bc.moduleMils) / 1000).toFixed(3) + "in";
+  } else {
+    bcWrap.remove();
+    const f = document.createElement("div");
+    f.className = "bcfail";
+    f.textContent = "BARCODE FAILED \u2014 " + settings.format + " needs digits" + (settings.format === "ITF" ? " (even count)" : "");
+    lab.appendChild(f);
+  }
+  return lab;
+}
+
+// ---------- .btw layout loading ----------
+function applyBtwLayout(bytes, filename){
+  let p;
+  try { p = parseBtwLayout(bytes); }
+  catch(e){ p = { ok:false, error: "parse error \u2014 " + e.message }; }
+  if(!p || !p.ok){ toast("Couldn't read layout: " + (p && p.error || "unknown error"), "err"); return false; }
+  LAYOUT = layoutFromParsed(p, filename);
+  const prev = extractBtwPreview(bytes);
+  if(prev){
+    BTW_RENDER = prev;
+    // Auto-calibrate: the render inside the .btw is BarTender's own picture of
+    // this label, so geometry derived from it puts every field exactly on it.
+    const cal = prev.ink ? analyzeRender(prev.ink, prev.w, prev.h) : null;
+    if(cal && cal.texts && cal.texts.length === 5){
+      LAYOUT.texts = cal.texts;
+      if(cal.dots && cal.dots.length >= 3) LAYOUT.dots = cal.dots;
+      if(cal.arrow) LAYOUT.arrow = Object.assign({}, LAYOUT.arrow, cal.arrow);
+      if(cal.barcode){
+        LAYOUT.barcode = Object.assign({}, LAYOUT.barcode, cal.barcode);
+        if(LAYOUT.barcode.cx != null) delete LAYOUT.barcode.x;
+      }
+      LAYOUT.notes = ["Geometry auto-calibrated from the render inside " + filename + " — fields sit exactly on the blue underlay."];
+    }
+  }
+  else { toast("Note: no embedded render found in this .btw; using layout only.", "err"); }
+  if(LAYOUT.barcode && LAYOUT.barcode.format){
+    settings.format = LAYOUT.barcode.format;
+    const sel = $("#selFormat"); if(sel) sel.value = settings.format;
+  }
+  FILE_LAYOUT = cloneLayout(LAYOUT);   // pristine copy of your file's mapping
+  persistLayout();
+  renderTplInfo();
+  if(typeof queue !== "undefined" && queue) refreshStation(); else fitPreview();
+  toast("\u2713 " + filename + " loaded and mapped \u2014 " + LAYOUT.texts.length + " fields, dots, arrow and barcode read from your file.", "ok");
+  // show the result immediately: open the mapper with the file's render underlay
+  if(typeof openMapper === "function"){ openMapper(); }
+  else if(typeof mapRebuild === "function" && !$("#mapModal").hidden){ mapRebuild(); }
+  return true;
+}
+function renderTplInfo(){
+  const el = $("#tplInfo"); if(!el) return;
+  if(!LAYOUT){
+    el.innerHTML = '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
+      + '<b style="font-size:14px">No .btw loaded yet.</b>'
+      + '<span>Everything on the label comes from <b>your BarTender file</b> \u2014 open it and it maps itself.</span>'
+      + '<button class="btn beam" id="tplOpenBtw" style="padding:7px 14px">\ud83d\udcc2 Open your .btw</button>'
+      + '<span style="color:var(--steel);font-size:12px">(or drag &amp; drop the .btw anywhere on this page)</span></div>';
+    const b = $("#tplOpenBtw");
+    if(b) b.addEventListener("click", () => $("#fileBtw").click());
+    return;
+  }
+  const L = LAYOUT;
+  const inch = v => (v / 1000).toFixed(2) + "\u2033";
+  const fmap = L.texts.map(t => t.role + (t.cx != null ? " @ " + inch(t.cx) : (t.right ? " \u2192 right " + inch(t.rightEdge) : " @ " + inch(t.x))) + ", " + inch(t.font) + " Arial").join(" \u00b7 ");
+  const notes = (L.notes && L.notes.length) ? '<div class="tplnotes">\u2139 ' + L.notes.map(esc).join(" \u00b7 ") + '</div>' : "";
+  const refline = '<div style="margin-top:5px;color:var(--ok,#2E6E5A);font-weight:600">\u2713 Mapped from your file: <b>' + esc(L.source) + '</b>. The preview, mapper and printing all follow this file.</div>';
+  el.innerHTML = "<b>Your template:</b> " + esc(L.source) + " \u2014 " + (L.pageW/1000) + "\u2033\u00d7" + (L.pageH/1000) + "\u2033"
+    + " \u00b7 barcode " + esc(L.barcode.format) + " " + L.barcode.moduleMils + " mil"
+    + " \u00b7 arrow" + (L.arrow.down ? " \u25bc" : " \u25b2")
+    + " \u2014 <a href=\"#\" id=\"tplMapLink\" style=\"color:var(--beam,#3B6EA5);font-weight:600;text-decoration:none\">✛ view mapping</a>"
+    + " <details><summary>field map</summary><div>" + fmap + "</div></details>" + refline + notes;
+  const ml = $("#tplMapLink");
+  if(ml) ml.addEventListener("click", (e) => { e.preventDefault(); if(typeof openMapper === "function") openMapper(); });
+}
+window.parseBtwLayout = parseBtwLayout;
+window.__applyBtw = applyBtwLayout;
+
+/* =====================================================================
+   FIELD MAPPER — visual, exact editing of the label layout.
+   The mapper renders the label with the SAME buildLabel() used for the
+   preview and for printing, so what you position here is what prints.
+   All geometry is stored in mils (0.001 in) and shown in inches.
+   ===================================================================== */
+let mapSel = null;                       // current selection id, e.g. "t:ZG", "d:1", "arrow", "bc"
+let mapSample = { ZG:"10", RZ:"10", ai:"10", bi:"01", ro:"01", location:"1010100101" };
+let mapDesignView = true;                 // true = show field labels like BarTender's canvas
+// The design-view placeholder text is exactly what BarTender stores in the .btw
+const DESIGN_TEXT = { ZG:"ZG", RZ:"RZ", ai:"ai", bi:"bi", ro:"ro" };
+function mapRow(){
+  if(!mapDesignView) return mapSample;
+  return Object.assign({}, DESIGN_TEXT, { location: mapSample.location });
+}
+
+const MAP_NAMES = {
+  "t:ZG":"Zone group (ZG)", "t:RZ":"RSV zone (RZ)", "t:ai":"Aisle (ai)",
+  "t:bi":"Bin (bi)", "t:ro":"Row (ro)",
+  "d:0":"Dot · top", "d:1":"Dot · middle-left", "d:2":"Dot · middle-right",
+  "arrow":"Arrow", "bc":"Barcode"
+};
+function mapIds(){
+  const ids = LAYOUT.texts.map(t => "t:" + t.role);
+  LAYOUT.dots.forEach((d,i) => ids.push("d:" + i));
+  ids.push("arrow","bc");
+  return ids;
+}
+function mapGet(id){
+  if(id === "arrow") return LAYOUT.arrow;
+  if(id === "bc")    return LAYOUT.barcode;
+  if(id.startsWith("t:")) return LAYOUT.texts.find(t => t.role === id.slice(2)) || null;
+  if(id.startsWith("d:")) return LAYOUT.dots[parseInt(id.slice(2),10)] || null;
+  return null;
+}
+function layoutChanged(rebuild){
+  persistLayout();
+  if(rebuild !== false) mapRebuild();
+  renderTplInfo();
+  if(typeof queue !== "undefined" && queue) refreshStation();
+}
+function mapScaleVal(){ return parseFloat($("#mapZoom").value) || 2.2; }
+
+function mapRebuild(){
+  const stage = $("#mapStage");
+  if(!stage || $("#mapModal").hidden) return;
+  const s = mapScaleVal();
+  stage.innerHTML = "";
+  stage.style.width  = (LAYOUT.pageW/1000*96*s) + "px";
+  stage.style.height = (LAYOUT.pageH/1000*96*s) + "px";
+  const lab = buildLabel(mapRow());
+  lab.style.transform = "scale(" + s + ")";
+  stage.appendChild(lab);
+  // Reference layer: BarTender's own render extracted from the .btw,
+  // stretched to the exact 4x3 label so you can align fields to the real file.
+  if(mapShowRef && BTW_RENDER && BTW_RENDER.dataUrl){
+    const ref = document.createElement("img");
+    ref.id = "mapRefImg";
+    ref.src = BTW_RENDER.dataUrl;
+    ref.alt = "BarTender render from .btw";
+    ref.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;image-rendering:pixelated;opacity:" + mapRefOpacity;
+    stage.appendChild(ref);
+  }
+  const grid = document.createElement("div");
+  grid.className = "mapgrid major";
+  // BarTender-style dotted grid at ~0.1in, plus faint 1in guides
+  const dot = (0.1 * 96 * s);
+  grid.style.backgroundSize = `${dot}px ${dot}px, ${96*s}px ${96*s}px, ${96*s}px ${96*s}px`;
+  stage.appendChild(grid);
+  // rulers
+  const rh = document.createElement("div"); rh.className = "mapruler h";
+  for(let i = 0; i <= LAYOUT.pageW/1000; i++){
+    const sp = document.createElement("span"); sp.textContent = i + '″';
+    sp.style.left = (i*96*s - 4) + "px"; rh.appendChild(sp);
+  }
+  const rv = document.createElement("div"); rv.className = "mapruler v";
+  for(let i = 0; i <= LAYOUT.pageH/1000; i++){
+    const sp = document.createElement("span"); sp.textContent = i + '″';
+    sp.style.top = (i*96*s - 7) + "px"; rv.appendChild(sp);
+  }
+  stage.appendChild(rh); stage.appendChild(rv);
+  // interactions
+  stage.querySelectorAll("[data-mid]").forEach(el => {
+    el.addEventListener("pointerdown", mapDragStart);
+    el.addEventListener("click", (e) => { e.stopPropagation(); mapSelect(el.dataset.mid); });
+    if(el.dataset.mid === mapSel) el.classList.add("msel");
+  });
+  stage.addEventListener("click", () => mapSelect(null));
+  renderMapList();
+  renderInspector();
+}
+function mapSelect(id){
+  mapSel = id;
+  $("#mapStage").querySelectorAll("[data-mid]").forEach(el =>
+    el.classList.toggle("msel", el.dataset.mid === id));
+  renderMapList();
+  renderInspector();
+}
+function renderMapList(){
+  const box = $("#mapList");
+  box.innerHTML = "";
+  for(const id of mapIds()){
+    const b = document.createElement("button");
+    b.textContent = MAP_NAMES[id] || id;
+    b.classList.toggle("on", id === mapSel);
+    b.addEventListener("click", () => mapSelect(id));
+    box.appendChild(b);
+  }
+}
+const IN3 = v => (v/1000).toFixed(3);
+function renderInspector(){
+  const wrap = $("#mapFields"), none = $("#mapNoneSel"), nameEl = $("#mapSelName");
+  const o = mapSel ? mapGet(mapSel) : null;
+  nameEl.textContent = mapSel ? (MAP_NAMES[mapSel] || mapSel) : "";
+  if(!o){ wrap.hidden = true; none.hidden = false; return; }
+  wrap.hidden = false; none.hidden = true;
+  wrap.innerHTML = "";
+  const num = (label, get, set, step) => {
+    const d = document.createElement("div");
+    d.innerHTML = `<label>${label}</label>`;
+    const inp = document.createElement("input");
+    inp.type = "number"; inp.step = step || "0.005"; inp.value = get();
+    inp.addEventListener("change", () => {
+      const v = parseFloat(inp.value);
+      if(!isNaN(v)){ set(v); layoutChanged(); inp.value = get(); }
+    });
+    d.appendChild(inp); wrap.appendChild(d);
+    return inp;
+  };
+  if(mapSel.startsWith("t:")){
+    num('X — center (in)', () => IN3(o.cx), v => o.cx = Math.round(v*1000));
+    num('Y — center (in)', () => IN3(o.yC), v => o.yC = Math.round(v*1000));
+    num('Font size (in)', () => IN3(o.font), v => o.font = Math.round(v*1000));
+  } else if(mapSel.startsWith("d:")){
+    num('X center (in)', () => IN3(o.cx), v => o.cx = Math.round(v*1000));
+    num('Y center (in)', () => IN3(o.cy), v => o.cy = Math.round(v*1000));
+    num('Diameter (in)', () => IN3(o.d),  v => o.d  = Math.max(10, Math.round(v*1000)), "0.002");
+  } else if(mapSel === "arrow"){
+    num('X (in)', () => IN3(o.x),    v => o.x = Math.round(v*1000));
+    num('Y top (in)', () => IN3(o.yTop), v => o.yTop = Math.round(v*1000));
+    num('Width (in)', () => IN3(o.w), v => o.w = Math.max(50, Math.round(v*1000)));
+    num('Height (in)', () => IN3(o.h), v => o.h = Math.max(100, Math.round(v*1000)));
+    if(o.stemW != null) num('Stem width (in)', () => IN3(o.stemW), v => o.stemW = Math.max(20, Math.round(v*1000)), "0.002");
+    if(o.headH != null) num('Head height (in)', () => IN3(o.headH), v => o.headH = Math.max(40, Math.round(v*1000)));
+  } else if(mapSel === "bc"){
+    if(o.cx != null) num('X — center (in)', () => IN3(o.cx), v => o.cx = Math.round(v*1000));
+    else             num('X — first bar (in)', () => IN3(o.x), v => o.x = Math.round(v*1000));
+    num('Y — bottom (in)', () => IN3(o.yBottom), v => o.yBottom = Math.round(v*1000));
+    num('Bar height (in)', () => IN3(o.height), v => o.height = Math.max(100, Math.round(v*1000)));
+    num('Module width (mils)', () => o.moduleMils, v => o.moduleMils = Math.max(5, Math.round(v*10)/10), "0.1");
+    const nb = document.createElement("div"); nb.className = "full";
+    nb.style.cssText = "font-size:11px;color:var(--steel);line-height:1.5";
+    nb.textContent = "Center-anchored: the bars grow outward from this center, exactly like your .btw. The live barcode is wider than the blue sample because it encodes the full 10-digit location.";
+    wrap.appendChild(nb);
+  }
+}
+// dragging
+let mdrag = null;
+function mapDragStart(e){
+  const id = e.currentTarget.dataset.mid;
+  mapSelect(id);
+  const o = mapGet(id);
+  if(!o) return;
+  e.preventDefault();
+  e.currentTarget.setPointerCapture(e.pointerId);
+  e.currentTarget.classList.add("mdrag");
+  mdrag = { id, el: e.currentTarget, x0: e.clientX, y0: e.clientY, snap: JSON.parse(JSON.stringify(o)) };
+  e.currentTarget.addEventListener("pointermove", mapDragMove);
+  e.currentTarget.addEventListener("pointerup", mapDragEnd);
+  e.currentTarget.addEventListener("pointercancel", mapDragEnd);
+}
+function mapDragMove(e){
+  if(!mdrag) return;
+  const s = 96 * mapScaleVal();
+  const dx = Math.round((e.clientX - mdrag.x0) / s * 1000);
+  const dy = Math.round((e.clientY - mdrag.y0) / s * 1000);
+  const o = mapGet(mdrag.id), b = mdrag.snap;
+  if(mdrag.id.startsWith("t:")){
+    o.cx = b.cx + dx; o.yC = b.yC + dy;
+  } else if(mdrag.id.startsWith("d:")){
+    o.cx = b.cx + dx; o.cy = b.cy + dy;
+  } else if(mdrag.id === "arrow"){
+    o.x = b.x + dx; o.yTop = b.yTop + dy;
+  } else if(mdrag.id === "bc"){
+    if(o.cx != null) o.cx = b.cx + dx; else o.x = b.x + dx;
+    o.yBottom = b.yBottom + dy;
+  }
+  positionMapEl(mdrag.el, mdrag.id);
+  renderInspector();
+}
+function positionMapEl(el, id){
+  const o = mapGet(id), IN = v => (v/1000).toFixed(3) + "in";
+  if(id.startsWith("t:")){
+    el.style.top = IN(o.yC - Math.round(CAP_CENTER * o.font));
+    el.style.right = ""; el.style.left = IN(o.cx); el.style.transform = "translateX(-50%)";
+  } else if(id.startsWith("d:")){
+    el.style.left = IN(o.cx - o.d/2); el.style.top = IN(o.cy - o.d/2);
+  } else if(id === "arrow"){
+    el.style.left = IN(o.x); el.style.top = IN(o.yTop);
+  } else if(id === "bc"){
+    if(o.cx != null){ el.style.left = IN(o.cx); el.style.transform = "translateX(-50%)"; }
+    else { el.style.transform = ""; el.style.left = IN(o.x); }
+    el.style.top = IN(o.yBottom - o.height);
+  }
+}
+function mapDragEnd(e){
+  if(!mdrag) return;
+  mdrag.el.classList.remove("mdrag");
+  mdrag.el.removeEventListener("pointermove", mapDragMove);
+  mdrag.el.removeEventListener("pointerup", mapDragEnd);
+  mdrag.el.removeEventListener("pointercancel", mapDragEnd);
+  mdrag = null;
+  layoutChanged();
+}
+// keyboard nudge
+document.addEventListener("keydown", (e) => {
+  if($("#mapModal").hidden || !mapSel) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if(tag === "input" || tag === "select" || tag === "textarea") return;
+  const step = e.ctrlKey ? 50 : (e.shiftKey ? 2 : 10);
+  let dx = 0, dy = 0;
+  if(e.key === "ArrowLeft") dx = -step; else if(e.key === "ArrowRight") dx = step;
+  else if(e.key === "ArrowUp") dy = -step; else if(e.key === "ArrowDown") dy = step;
+  else return;
+  e.preventDefault(); e.stopPropagation();
+  const o = mapGet(mapSel);
+  if(mapSel.startsWith("t:")){ o.cx += dx; o.yC += dy; }
+  else if(mapSel.startsWith("d:")){ o.cx += dx; o.cy += dy; }
+  else if(mapSel === "arrow"){ o.x += dx; o.yTop += dy; }
+  else if(mapSel === "bc"){ if(o.cx != null) o.cx += dx; else o.x += dx; o.yBottom += dy; }
+  const el = $('#mapStage [data-mid="' + CSS.escape(mapSel) + '"]');
+  if(el) positionMapEl(el, mapSel);
+  renderInspector();
+  clearTimeout(window.__mapNudgeT);
+  window.__mapNudgeT = setTimeout(() => layoutChanged(false), 250);
+}, true);
+
+function openMapper(){
+  if(!LAYOUT){
+    toast("Open your .btw first \u2014 the mapping comes from your file.", "err");
+    $("#fileBtw").click();
+    return;
+  }
+  // seed sample from the currently loaded label, if any
+  if(typeof queue !== "undefined" && queue && queue.rows[qi]) {
+    const r = queue.rows[qi];
+    mapSample = { ZG:r.ZG, RZ:r.RZ, ai:r.ai, bi:r.bi, ro:r.ro, location:r.location };
+    $("#mapSampleLoc").value = r.location;
+  }
+  $("#mapModal").hidden = false;
+  mapRebuild();
+}
+function closeMapper(){
+  $("#mapModal").hidden = true;
+  persistLayout();
+  renderTplInfo();
+  if(typeof queue !== "undefined" && queue) refreshStation();
+}
+$("#btnMapper").addEventListener("click", openMapper);
+$("#mapClose").addEventListener("click", closeMapper);
+$("#mapModal").addEventListener("click", (e) => { if(e.target.id === "mapModal") closeMapper(); });
+$("#mapZoom").addEventListener("input", () => {
+  $("#mapZoomVal").textContent = Math.round(mapScaleVal()*100) + "%";
+  mapRebuild();
+});
+$("#mapReset").addEventListener("click", () => {
+  if(!FILE_LAYOUT){ toast("No .btw loaded yet — open your file first.", "err"); return; }
+  if(!window.confirm("Undo your edits and re-map every field from your .btw file?")) return;
+  LAYOUT = cloneLayout(FILE_LAYOUT);
+  layoutChanged();
+  toast("Re-mapped from your file", "ok");
+});
+$("#mapExport").addEventListener("click", () => {
+  download("label_layout_" + ts() + ".json", JSON.stringify(LAYOUT, null, 2), "application/json");
+});
+$("#mapImport").addEventListener("click", () => $("#fileLayout").click());
+$("#fileLayout").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if(!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if(!j || !Array.isArray(j.texts) || !j.barcode || !j.arrow) throw new Error("not a layout file");
+    LAYOUT = j; LAYOUT.source = f.name;
+    layoutChanged();
+    toast("Layout imported from " + f.name, "ok");
+  } catch(err){ toast("Couldn't import layout: " + err.message, "err"); }
+});
+$("#mapSampleApply").addEventListener("click", () => {
+  const loc = ($("#mapSampleLoc").value || "").replace(/\D/g, "");
+  if(loc.length !== 10){ toast("Sample location must be 10 digits", "err"); return; }
+  mapSample = { ZG:loc.slice(0,2), RZ:loc.slice(2,4), ai:loc.slice(4,6), bi:loc.slice(6,8), ro:loc.slice(8,10), location:loc };
+  mapRebuild();
+});
+$("#mapViewToggle").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-view]"); if(!b) return;
+  mapDesignView = b.dataset.view === "design";
+  $("#mapViewToggle").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  mapRebuild();
+});
+$("#mapRefToggle").addEventListener("change", (e) => { mapShowRef = e.target.checked; mapRebuild(); });
+$("#mapRefOpacity").addEventListener("input", (e) => {
+  mapRefOpacity = parseFloat(e.target.value) || 0.45;
+  const img = $("#mapRefImg"); if(img) img.style.opacity = mapRefOpacity;
+});
+document.addEventListener("keydown", (e) => {
+  if(e.key === "Escape" && !$("#mapModal").hidden) closeMapper();
+});
+
+// ---------- printing ----------
+const PRINT_MODES = {
+  label:      { w:4,     h:3,    fit:"exact",   note:"One 4×3 label per page at exact size. In the browser dialog: Margins → NONE, Paper size → 4×3 stock, Scale → 100. If your driver has no 4×3 stock, add it in the printer's Printing Preferences (Stock / Page Setup)." },
+  label46top: { w:4,     h:6,    fit:"top",     note:"For 4×6 label stock: prints the 4×3 design at the TOP of each 4×6 label at exact size (bottom 3\u2033 stays blank). Dialog: Margins → NONE, Paper size → 4×6, Scale → 100." },
+  label46two: { w:4,     h:6,    fit:"two",     note:"For 4×6 label stock: prints TWO 4×3 labels per 4×6 page, stacked — cut between them. Dialog: Margins → NONE, Paper size → 4×6, Scale → 100." },
+  letterL:    { w:11,    h:8.5,  fit:"fill",    note:"Scales the label to fill an 8.5×11 sheet in landscape. Dialog: Letter paper, Margins → NONE. Good for laser/office printers." },
+  letterP:    { w:8.5,   h:11,   fit:"fill",    note:"Scales the label to fill an 8.5×11 sheet in portrait. Dialog: Letter paper, Margins → NONE." },
+  a4L:        { w:11.69, h:8.27, fit:"fill",    note:"Scales the label to fill an A4 sheet in landscape. Dialog: A4 paper, Margins → NONE." }
+};
+function printMode(){ return PRINT_MODES[settings.printSize] || PRINT_MODES.label; }
+function setPrintPage(){
+  const m = printMode();
+  let css =
+    "@page{ size:" + m.w + "in " + m.h + "in; margin:0 }" +
+    "@media print{ .sheet{ width:" + m.w + "in; height:" + m.h + "in } ";
+  if(m.fit === "exact"){
+    css += ".sheet .label{ transform:none } ";
+  } else if(m.fit === "top"){
+    css += ".sheet{ align-items:flex-start; justify-content:center } .sheet .label{ transform:none } ";
+  } else if(m.fit === "two"){
+    css += ".sheet{ flex-direction:column; align-items:center; justify-content:flex-start; gap:0 } .sheet .label{ transform:none } ";
+  } else {
+    const s = Math.min(m.w / 4, m.h / 3);
+    css += ".sheet .label{ transform:scale(" + s.toFixed(4) + "); transform-origin:center center } ";
+  }
+  $("#printPageStyle").textContent = css + "}";
+}
+function updatePrintSizeNote(){
+  const el = $("#printSizeNote"); if(el) el.textContent = printMode().note;
+}
+// Prints one page with a frame that must reach the label edges — instant
+// diagnosis for margin/paper-size problems (works before any .btw is loaded).
+function printTestFrame(){
+  setPrintPage();
+  const m = printMode();
+  const sheets = $("#printSheets");
+  sheets.innerHTML = "";
+  const sh = document.createElement("div");
+  sh.className = "sheet";
+  const f = document.createElement("div");
+  f.className = "label";
+  f.style.cssText = "border:4px solid #000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0.3in;font:700 0.16in Arial;gap:0.12in;position:relative";
+  let ticks = "";
+  for(let i = 1; i < 4; i++) ticks += '<i style="position:absolute;left:' + i + 'in;top:0;width:2px;height:0.15in;background:#000"></i><i style="position:absolute;left:' + i + 'in;bottom:0;width:2px;height:0.15in;background:#000"></i>';
+  for(let i = 1; i < 3; i++) ticks += '<i style="position:absolute;top:' + i + 'in;left:0;height:2px;width:0.15in;background:#000"></i><i style="position:absolute;top:' + i + 'in;right:0;height:2px;width:0.15in;background:#000"></i>';
+  f.innerHTML = ticks +
+    '<div style="font-size:0.24in">TEST FRAME \u2014 4\u2033 \u00d7 3\u2033</div>' +
+    '<div>This border must reach the label edges,<br>tick marks every 1\u2033.</div>' +
+    '<div style="font-weight:600">Small or shifted? In the print dialog set:<br><b>Margins \u2192 None \u00b7 Paper size \u2192 your stock \u00b7 Scale \u2192 100</b></div>';
+  sh.appendChild(f);
+  sheets.appendChild(sh);
+  window.print();
+}
+
+/* ---------- PDF export: exact 4x3 pages, immune to browser print settings ----------
+   Hand-rolled PDF using the built-in Helvetica-Bold font (digit widths and cap
+   height are metrically identical to Arial), rectangles for the ITF barcode,
+   Bezier circles for the dots, and a filled polygon for the arrow. Print the
+   PDF at "Actual size" and the label is exact - same idea as BarTender. */
+const PDF_PT = v => v * 0.072;                 // mils -> points (72 pt/in, 1000 mils/in)
+function itfModules(digits){
+  const P = ["nnWWn","WnnnW","nWnnW","WWnnn","nnWnW","WnWnn","nWWnn","nnnWW","WnnWn","nWnWn"];
+  const m = [[1,1],[0,1],[1,1],[0,1]];         // start: bar space bar space (narrow)
+  for(let i = 0; i < digits.length; i += 2){
+    const b = P[+digits[i]], s = P[+digits[i+1]];
+    for(let k = 0; k < 5; k++){ m.push([1, b[k]==="W"?3:1]); m.push([0, s[k]==="W"?3:1]); }
+  }
+  m.push([1,3],[0,1],[1,1]);                   // stop
+  return m;
+}
+function pdfCircle(cx, cy, r){                  // filled circle at PDF coords (pt)
+  const k = 0.5523 * r;
+  const f = n => n.toFixed(2);
+  return f(cx+r)+" "+f(cy)+" m "
+    + f(cx+r)+" "+f(cy+k)+" "+f(cx+k)+" "+f(cy+r)+" "+f(cx)+" "+f(cy+r)+" c "
+    + f(cx-k)+" "+f(cy+r)+" "+f(cx-r)+" "+f(cy+k)+" "+f(cx-r)+" "+f(cy)+" c "
+    + f(cx-r)+" "+f(cy-k)+" "+f(cx-k)+" "+f(cy-r)+" "+f(cx)+" "+f(cy-r)+" c "
+    + f(cx+k)+" "+f(cy-r)+" "+f(cx+r)+" "+f(cy-k)+" "+f(cx+r)+" "+f(cy)+" c f\n";
+}
+function pdfLabelOps(row){
+  const L = LAYOUT, H = L.pageH, f2 = n => n.toFixed(2);
+  const X = v => PDF_PT(v), Y = v => PDF_PT(H - v);   // top-origin mils -> bottom-origin pt
+  let ops = "";
+  for(const t of L.texts){
+    const txt = String(row[t.role] != null ? row[t.role] : "").replace(/[^0-9A-Za-z]/g, "");
+    if(!txt) continue;
+    const sizePt = PDF_PT(t.font);
+    const wPt = txt.length * 556 / 1000 * sizePt;
+    const baselineMils = t.yC + 0.716 * t.font / 2;   // cap-center on yC
+    const xPt = (t.cx != null ? X(t.cx) - wPt/2 : X(t.x));
+    ops += "BT /F1 " + f2(sizePt) + " Tf " + f2(xPt) + " " + f2(Y(baselineMils)) + " Td (" + txt + ") Tj ET\n";
+  }
+  for(const d of L.dots) ops += pdfCircle(X(d.cx), Y(d.cy), PDF_PT(d.d/2));
+  const dir = arrowFor(row);
+  const a = L.arrow;
+  if(dir && a){
+    const s = Math.min(a.w, Math.max(20, a.stemW != null ? a.stemW : Math.round(a.w*0.375)));
+    const hh = Math.min(a.h - 20, Math.max(40, a.headH != null ? a.headH : Math.round(a.h*0.16)));
+    const sx = (a.w - s) / 2;
+    let pts = [
+      [a.x+sx, a.yTop], [a.x+sx+s, a.yTop], [a.x+sx+s, a.yTop+a.h-hh],
+      [a.x+a.w, a.yTop+a.h-hh], [a.x+a.w/2, a.yTop+a.h], [a.x, a.yTop+a.h-hh], [a.x+sx, a.yTop+a.h-hh]
+    ];
+    if(dir === "up") pts = pts.map(p => [p[0], 2*a.yTop + a.h - p[1]]);
+    ops += f2(X(pts[0][0])) + " " + f2(Y(pts[0][1])) + " m ";
+    for(let i = 1; i < pts.length; i++) ops += f2(X(pts[i][0])) + " " + f2(Y(pts[i][1])) + " l ";
+    ops += "f\n";
+  }
+  const bc = L.barcode;
+  const digits = String(row.location || "").replace(/\D/g, "");
+  if(bc && digits.length >= 2 && digits.length % 2 === 0){
+    const mods = itfModules(digits);
+    const totalMils = mods.reduce((acc, mm) => acc + mm[1], 0) * bc.moduleMils;
+    let x = (bc.cx != null ? bc.cx - totalMils/2 : bc.x);
+    const yPt = Y(bc.yBottom), hPt = PDF_PT(bc.height);
+    for(const pair of mods){
+      const wMils = pair[1] * bc.moduleMils;
+      if(pair[0]) ops += f2(X(x)) + " " + f2(yPt) + " " + f2(PDF_PT(wMils)) + " " + f2(hPt) + " re f\n";
+      x += wMils;
+    }
+  }
+  return ops;
+}
+function makeLabelsPdf(rows){
+  const W = PDF_PT(LAYOUT.pageW).toFixed(2), Hp = PDF_PT(LAYOUT.pageH).toFixed(2);
+  const objs = [];
+  const fontNum = 3 + rows.length * 2;
+  objs.push("<< /Type /Catalog /Pages 2 0 R >>");
+  const kids = rows.map((_, i) => (3 + i*2) + " 0 R").join(" ");
+  objs.push("<< /Type /Pages /Kids [" + kids + "] /Count " + rows.length + " >>");
+  rows.forEach((r, i) => {
+    const contentNum = 4 + i*2;
+    objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + Hp + "] /Resources << /Font << /F1 " + fontNum + " 0 R >> >> /Contents " + contentNum + " 0 R >>");
+    const stream = pdfLabelOps(r);
+    objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "endstream");
+  });
+  objs.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+  let pdf = "%PDF-1.4\n", offsets = [0];
+  objs.forEach((body, i) => {
+    offsets.push(pdf.length);
+    pdf += (i+1) + " 0 obj\n" + body + "\nendobj\n";
+  });
+  const xref = pdf.length;
+  pdf += "xref\n0 " + (objs.length+1) + "\n0000000000 65535 f \n";
+  for(let i = 1; i <= objs.length; i++) pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+  pdf += "trailer\n<< /Size " + (objs.length+1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+  return pdf;
+}
+function exportPdf(rows, name){
+  if(!LAYOUT){ toast("Open your .btw first.", "err"); $("#fileBtw").click(); return; }
+  if(!rows || !rows.length){ toast("Load a section first.", "err"); return; }
+  const copies = Math.min(20, Math.max(1, parseInt($("#numCopies").value, 10) || 1));
+  const flat = [];
+  for(const r of rows) for(let c = 0; c < copies; c++) flat.push(r);
+  download(name, makeLabelsPdf(flat), "application/pdf");
+  toast("PDF saved - open it and print at 'Actual size'. " + flat.length + " page(s), exact 4x3.", "ok");
+}
+
+/* ---------- ZPL export: native Zebra language, zero drivers involved ----------
+   Each label is rasterized to a 1-bit bitmap at printer resolution (barcode
+   drawn as exact integer printer dots so it scans), then sent as ^GFA.
+   Send the .zpl file straight to the printer (port 9100) - nothing between
+   the design and the printhead. */
+function zplLabelCanvas(row, dpi){
+  const W = Math.round(4*dpi), H = Math.round(3*dpi);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0,0,W,H);
+  g.fillStyle = "#000";
+  const S = v => v*dpi/1000;
+  for(const t of LAYOUT.texts){
+    const txt = String(row[t.role] != null ? row[t.role] : "");
+    if(!txt) continue;
+    g.font = "bold " + S(t.font) + "px Arial";
+    g.textAlign = (t.cx != null) ? "center" : "left";
+    g.textBaseline = "alphabetic";
+    const baseline = t.yC + 0.716*t.font/2;
+    g.fillText(txt, S(t.cx != null ? t.cx : t.x), S(baseline));
+  }
+  for(const d of LAYOUT.dots){
+    g.beginPath(); g.arc(S(d.cx), S(d.cy), S(d.d/2), 0, 6.2832); g.fill();
+  }
+  const dir = arrowFor(row), a = LAYOUT.arrow;
+  if(dir && a){
+    const s = Math.min(a.w, Math.max(20, a.stemW != null ? a.stemW : Math.round(a.w*0.375)));
+    const hh = Math.min(a.h-20, Math.max(40, a.headH != null ? a.headH : Math.round(a.h*0.16)));
+    const sx = (a.w - s)/2;
+    let pts = [[a.x+sx,a.yTop],[a.x+sx+s,a.yTop],[a.x+sx+s,a.yTop+a.h-hh],[a.x+a.w,a.yTop+a.h-hh],[a.x+a.w/2,a.yTop+a.h],[a.x,a.yTop+a.h-hh],[a.x+sx,a.yTop+a.h-hh]];
+    if(dir === "up") pts = pts.map(p => [p[0], 2*a.yTop + a.h - p[1]]);
+    g.beginPath(); g.moveTo(S(pts[0][0]), S(pts[0][1]));
+    for(let i = 1; i < pts.length; i++) g.lineTo(S(pts[i][0]), S(pts[i][1]));
+    g.closePath(); g.fill();
+  }
+  // barcode drawn as EXACT integer printer dots so modules are crisp and scannable
+  const bc = LAYOUT.barcode, digits = String(row.location || "").replace(/\D/g, "");
+  if(bc && digits.length >= 2 && digits.length % 2 === 0){
+    const mod = Math.max(2, Math.round(bc.moduleMils*dpi/1000));
+    const mods = itfModules(digits);
+    const totalDots = mods.reduce((acc,m)=>acc+m[1],0)*mod;
+    let x = Math.round(S(bc.cx != null ? bc.cx : bc.x) - (bc.cx != null ? totalDots/2 : 0));
+    const y = Math.round(S(bc.yBottom - bc.height)), hh2 = Math.round(S(bc.height));
+    for(const pair of mods){ if(pair[0]) g.fillRect(x, y, pair[1]*mod, hh2); x += pair[1]*mod; }
+  }
+  return cv;
+}
+function zplGfaFromCanvas(cv, rotateCW){
+  let src = cv;
+  if(rotateCW){
+    const r = document.createElement("canvas"); r.width = cv.height; r.height = cv.width;
+    const g = r.getContext("2d"); g.translate(cv.height, 0); g.rotate(Math.PI/2); g.drawImage(cv, 0, 0);
+    src = r;
+  }
+  const W = src.width, H = src.height;
+  const img = src.getContext("2d").getImageData(0, 0, W, H).data;
+  const bpr = Math.ceil(W/8), HEX = "0123456789ABCDEF";
+  let out = "";
+  for(let y = 0; y < H; y++){
+    let byte = 0, bits = 0, line = "";
+    for(let x = 0; x < W; x++){
+      const dark = img[(y*W + x)*4] < 128;
+      byte = (byte << 1) | (dark ? 1 : 0);
+      if(++bits === 8){ line += HEX[byte>>4] + HEX[byte&15]; byte = 0; bits = 0; }
+    }
+    if(bits){ byte <<= (8 - bits); line += HEX[byte>>4] + HEX[byte&15]; }
+    out += line + "\n";
+  }
+  const total = bpr * H;
+  return { gfa: "^GFA," + total + "," + total + "," + bpr + "," + out, W, H };
+}
+function makeZpl(rows, dpi, rotateCW){
+  let z = "";
+  for(const r of rows){
+    const cv = zplLabelCanvas(r, dpi);
+    const g = zplGfaFromCanvas(cv, rotateCW);
+    z += "^XA^PW" + g.W + "^LL" + g.H + "^LH0,0^FO0,0" + g.gfa + "^FS^XZ\n";
+  }
+  return z;
+}
+function exportZpl(rows, name){
+  if(!LAYOUT){ toast("Open your .btw first.", "err"); $("#fileBtw").click(); return; }
+  if(!rows || !rows.length){ toast("Load a section first.", "err"); return; }
+  const dpi = parseInt($("#selZplDpi").value, 10) || 300;
+  const rotateCW = $("#selZplOrient").value === "rot";
+  const copies = Math.min(20, Math.max(1, parseInt($("#numCopies").value, 10) || 1));
+  const flat = [];
+  for(const r of rows) for(let c = 0; c < copies; c++) flat.push(r);
+  download(name, makeZpl(flat, dpi, rotateCW), "text/plain");
+  toast("ZPL saved (" + flat.length + " label(s), " + dpi + " dpi). Send it to the Zebra - see the blue box for the one-line command.", "ok");
+}
+/* ---------- direct bridge print: POSTs raw ZPL to zebra_bridge.py on localhost,
+   which forwards it straight to whichever Zebra IP/port you've entered above,
+   over a raw TCP socket. No dialog, no download. */
+function bridgeBase(){
+  const port = parseInt($("#bridgePort").value, 10) || 8765;
+  return "http://localhost:" + port;
+}
+function printerTarget(){
+  const ip = ($("#printerIp").value || "").trim() || "192.168.2.96";
+  const port = parseInt($("#printerPort").value, 10) || 9100;
+  return { ip, port };
+}
+let bridgeOnline = false;
+async function checkBridge(){
+  const dot = $("#bridgeDot"), st = $("#bridgeStatus");
+  try{
+    const r = await fetch(bridgeBase() + "/ping", {cache:"no-store"});
+    if(!r.ok) throw new Error("bad status");
+    await r.json();
+    bridgeOnline = true;
+    const t = printerTarget();
+    dot.style.background = "#2E6E5A";
+    st.textContent = "bridge online \u2014 will send to " + t.ip + ":" + t.port;
+  }catch(e){
+    bridgeOnline = false;
+    dot.style.background = "#C0392B";
+    st.textContent = "bridge offline \u2014 start zebra_bridge.py on this PC";
+  }
+}
+checkBridge();
+setInterval(checkBridge, 5000);
+$("#bridgePort").addEventListener("change", checkBridge);
+$("#printerIp").addEventListener("change", checkBridge);
+$("#printerPort").addEventListener("change", checkBridge);
+
+async function sendToBridge(zpl, count){
+  if(!bridgeOnline){
+    toast("Bridge not running \u2014 double-click zebra_bridge.py, then try again.", "err");
+    return false;
+  }
+  const t = printerTarget();
+  try{
+    const r = await fetch(bridgeBase() + "/print", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({zpl, printer_ip: t.ip, printer_port: t.port})
+    });
+    const j = await r.json();
+    if(j.success){
+      toast("\u2713 Sent " + count + " label(s) straight to " + t.ip, "ok");
+      return true;
+    }
+    toast("Printer error: " + (j.error || "unknown"), "err");
+    return false;
+  }catch(e){
+    toast("Couldn't reach the bridge \u2014 is zebra_bridge.py running?", "err");
+    bridgeOnline = false; checkBridge();
+    return false;
+  }
+}
+function directPrintRows(rows){
+  if(!LAYOUT){ toast("Open your .btw first.", "err"); $("#fileBtw").click(); return; }
+  if(!rows || !rows.length){ toast("Load a section first.", "err"); return; }
+  const dpi = parseInt($("#selZplDpi").value, 10) || 300;
+  const rotateCW = $("#selZplOrient").value === "rot";
+  const copies = Math.min(20, Math.max(1, parseInt($("#numCopies").value, 10) || 1));
+  const flat = [];
+  for(const r of rows) for(let c = 0; c < copies; c++) flat.push(r);
+  const zpl = makeZpl(flat, dpi, rotateCW);
+  sendToBridge(zpl, flat.length).then(ok => {
+    if(ok){ sessionPrinted += flat.length; $("#sessCount").textContent = sessionPrinted; }
+  });
+}
+
+function printRows(rows){
+  if(!rows || !rows.length) return;
+  if(!LAYOUT){
+    toast("Open your .btw first \u2014 printing follows your file.", "err");
+    $("#fileBtw").click();
+    return;
+  }
+  setPrintPage();
+  const sheets = $("#printSheets");
+  sheets.innerHTML = "";
+  const copies = Math.min(20, Math.max(1, parseInt($("#numCopies").value,10) || 1));
+  const perPage = printMode().fit === "two" ? 2 : 1;
+  const flat = [];
+  for(const r of rows) for(let c=0;c<copies;c++) flat.push(r);
+  const frag = document.createDocumentFragment();
+  for(let i = 0; i < flat.length; i += perPage){
+    const sh = document.createElement("div");
+    sh.className = "sheet";
+    for(let k = i; k < Math.min(i + perPage, flat.length); k++) sh.appendChild(buildLabel(flat[k]));
+    frag.appendChild(sh);
+  }
+  sheets.appendChild(frag);
+  sessionPrinted += rows.length * copies;
+  $("#sessCount").textContent = sessionPrinted;
+  window.print();
+}
+window.addEventListener("afterprint", () => { $("#printSheets").innerHTML = ""; });
+
+// ---------- zone form ----------
+let activeType = "lowers";
+function aiRowHtml(){
+  return `<div class="airow">
+    <input type="text" class="in-ai" placeholder="e.g. 1 or 1-5" autocomplete="off">
+    <input type="number" class="in-bs" min="0" max="99" placeholder="1">
+    <input type="number" class="in-be" min="0" max="99" placeholder="10">
+    <input type="number" class="in-rs" min="0" max="99" placeholder="1">
+    <input type="number" class="in-re" min="0" max="99" placeholder="1">
+    <button class="del" title="Remove aisle row" aria-label="Remove aisle row">✕</button>
+  </div>`;
+}
+function addAiRow(){
+  const wrap = document.createElement("div");
+  wrap.innerHTML = aiRowHtml();
+  const row = wrap.firstElementChild;
+  row.querySelector(".del").addEventListener("click", () => { row.remove(); updateZonePreviewCount(); });
+  row.querySelectorAll("input").forEach(i => i.addEventListener("input", updateZonePreviewCount));
+  $("#aiRows").appendChild(row);
+}
+function parseAiRows(){
+  // returns {ok, msg, ai_dict}
+  const ai_dict = {};
+  let any = false;
+  for(const row of document.querySelectorAll("#aiRows .airow")){
+    const aiVal = row.querySelector(".in-ai").value.trim();
+    if(!aiVal) continue;
+    let aiList;
+    if(aiVal.includes("-")){
+      const parts = aiVal.split("-").map(s => parseInt(s.trim(),10));
+      if(parts.length !== 2 || parts.some(isNaN)) return {ok:false, msg:"Invalid AI range format (use e.g. 1-5)"};
+      const [a,b] = parts;
+      if(a>b) return {ok:false, msg:"AI range start must be ≤ end"};
+      aiList = []; for(let x=a;x<=b;x++) aiList.push(x);
+    }else{
+      const a = parseInt(aiVal,10);
+      if(isNaN(a)) return {ok:false, msg:"AI must be a number"};
+      aiList = [a];
+    }
+    const bs = parseInt(row.querySelector(".in-bs").value,10);
+    const be = parseInt(row.querySelector(".in-be").value,10);
+    const rs = parseInt(row.querySelector(".in-rs").value,10);
+    const re = parseInt(row.querySelector(".in-re").value,10);
+    if([bs,be,rs,re].some(isNaN)) return {ok:false, msg:"Fill bin and row from/to for every aisle row"};
+    if([...aiList,bs,be,rs,re].some(v => v<0 || v>99)) return {ok:false, msg:"AI, bin and row values must be 0–99"};
+    if(bs>be) return {ok:false, msg:"Bin from must be ≤ bin to"};
+    if(rs>re) return {ok:false, msg:"Row from must be ≤ row to"};
+    for(const ai of aiList) ai_dict[ai] = { bi:[bs,be], ro:[rs,re] };
+    any = true;
+  }
+  if(!any) return {ok:false, msg:"Add at least one aisle row"};
+  return {ok:true, ai_dict};
+}
+function zoneLocCount(zone){
+  let n = 0;
+  for(const ai of Object.keys(zone.ai_dict)){
+    const r = zone.ai_dict[ai];
+    n += (r.bi[1]-r.bi[0]+1) * (r.ro[1]-r.ro[0]+1);
+  }
+  return n;
+}
+function updateZonePreviewCount(){
+  const parsed = parseAiRows();
+  const zg = $("#zgrz").value.trim();
+  const el = $("#zonePreviewCount");
+  if(parsed.ok && /^\d{4}$/.test(zg)){
+    el.textContent = `→ ${zoneLocCount({ai_dict:parsed.ai_dict})} locations`;
+  } else el.textContent = "";
+}
+function saveZone(){
+  const zg = $("#zgrz").value.trim();
+  if(!/^\d{4}$/.test(zg)){ toast("ZG/RZ must be exactly 4 digits", "err"); $("#zgrz").focus(); return; }
+  const parsed = parseAiRows();
+  if(!parsed.ok){ toast(parsed.msg, "err"); return; }
+  const zone = { zg_rz: zg, ai_dict: parsed.ai_dict };
+  (activeType === "lowers" ? state.lowers : state.uppers).push(zone);
+  toast(`${activeType === "lowers" ? "Lower" : "Upper"} zone ${zg} saved — ${zoneLocCount(zone)} locations`, "ok");
+  $("#zgrz").value = "";
+  $("#aiRows").innerHTML = ""; addAiRow();
+  updateZonePreviewCount();
+  renderZones();
+  invalidateSequence("Zones changed — regenerate the sequence.");
+}
+function renderZones(){
+  const paint = (list, elSel, cntSel, upper) => {
+    const el = $(elSel);
+    $(cntSel).textContent = list.length ? `· ${list.length}` : "";
+    if(!list.length){
+      el.innerHTML = `<div class="empty">${upper ? "No upper zones yet." : "No zones yet. Save your first zone above."}</div>`;
+      return;
+    }
+    el.innerHTML = "";
+    list.forEach((z, idx) => {
+      const ais = Object.keys(z.ai_dict).map(Number).sort((a,b)=>a-b);
+      const aiTxt = ais.length > 1 ? `AI ${p2(ais[0])}–${p2(ais[ais.length-1])} (${ais.length})` : `AI ${p2(ais[0])}`;
+      const chip = document.createElement("div");
+      chip.className = "zchip" + (upper ? " upper" : "");
+      chip.innerHTML = `<span class="zid">${esc(z.zg_rz)}</span>
+        <span class="zmeta">${aiTxt} · ${zoneLocCount(z)} locations</span>
+        <button class="del" title="Delete zone" aria-label="Delete zone ${esc(z.zg_rz)}">✕</button>`;
+      chip.querySelector(".del").addEventListener("click", () => {
+        list.splice(idx,1); renderZones(); invalidateSequence("Zone removed — regenerate the sequence.");
+      });
+      el.appendChild(chip);
+    });
+  };
+  paint(state.lowers, "#lowList", "#lowCount", false);
+  paint(state.uppers, "#upList", "#upCount", true);
+}
+
+// ---------- sequence UI ----------
+function secName(key){
+  if(key.startsWith("lowers_ro")){
+    const m = key.match(/^lowers_ro(\d+)_(odds|evens)$/);
+    return {gl: (+m[1] === 1 ? "▼" : "▲"), txt:`Lowers · Row ${p2(+m[1])} · ${m[2]==="odds"?"odd":"even"} bins`};
+  }
+  return {gl:"▲", txt:`Uppers · ${key.endsWith("odds")?"odd":"even"} bins`};
+}
+function invalidateSequence(msg){
+  sections = null; allRows = null; queue = null; qi = 0;
+  $("#secGrid").hidden = true; $("#secGrid").innerHTML = "";
+  $("#secEmpty").hidden = false;
+  $("#secEmpty").textContent = msg || "Save zones in step 1, then generate to see the print order.";
+  $("#totLine").textContent = "No sequence yet";
+  for(const id of ["btnPrintAll","btnTxt","btnCsv"]) $("#"+id).disabled = true;
+  $("#stMain").hidden = true; $("#stEmpty").hidden = false;
+}
+function generate(){
+  const res = analyzePrintingSequence();
+  if(!res){ toast("No data to generate sequence — save at least one zone first", "err"); return; }
+  sections = res.sections; allRows = res.rows;
+  const grid = $("#secGrid");
+  grid.innerHTML = ""; grid.hidden = false;
+  $("#secEmpty").hidden = true;
+  let i = 0;
+  for(const [key, s] of sections){
+    i++;
+    const nm = secName(key);
+    const card = document.createElement("div");
+    card.className = "seccard"; card.dataset.key = key;
+    card.innerHTML =
+      `<div class="nm"><span class="gl">${nm.gl}</span>${esc(nm.txt)}</div>
+       <div class="cnt">${s.count} <span>labels</span></div>
+       <div class="rng">${esc(s.start_location)} → ${esc(s.end_location)}</div>
+       <div class="foot">
+         <span class="seq">seq #${s.sequence_numbers[0]}–${s.sequence_numbers[s.sequence_numbers.length-1]}</span>
+         <button class="btn beam sm">Load</button>
+       </div>`;
+    card.querySelector("button").addEventListener("click", () => loadSection(key));
+    grid.appendChild(card);
+  }
+  $("#totLine").textContent = `${allRows.length} labels · ${sections.size} sections`;
+  for(const id of ["btnPrintAll","btnTxt","btnCsv"]) $("#"+id).disabled = false;
+  toast(`Sequence ready — ${allRows.length} labels in ${sections.size} sections`, "ok");
+}
+
+// ---------- print station ----------
+function loadSection(key){
+  const s = sections.get(key);
+  if(!s) return;
+  queue = { key, rows: s.rows };
+  qi = 0;
+  document.querySelectorAll(".seccard").forEach(c => c.classList.toggle("active", c.dataset.key === key));
+  $("#stEmpty").hidden = true; $("#stMain").hidden = false;
+  $("#gotoIdx").max = queue.rows.length;
+  refreshStation();
+  if($("#stMain").scrollIntoView) $("#stMain").scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function refreshStation(){
+  if(!queue) return;
+  if(!LAYOUT){
+    const holder0 = $("#labelHolder");
+    if(holder0) holder0.innerHTML = '<div style="width:4in;height:3in;background:#fff;display:grid;place-items:center;text-align:center;padding:20px;font:600 15px system-ui;color:#4A5A70">Open your .btw file \u2014<br>the label design comes from your file.</div>';
+    return;
+  }
+  const row = queue.rows[qi];
+  const nm = secName(queue.key);
+  $("#posName").innerHTML = `<span class="gl">${nm.gl}</span> ${esc(nm.txt)}`;
+  $("#posIdx").textContent = `label ${qi+1} of ${queue.rows.length} · seq #${row.sequence} · ${row.location}`;
+  $("#progBar").style.width = ((qi+1) / queue.rows.length * 100).toFixed(1) + "%";
+  const holder = $("#labelHolder");
+  holder.innerHTML = "";
+  holder.appendChild(buildLabel(row));
+  $("#btnPrev").disabled = $("#btnFirst").disabled = qi === 0;
+  $("#btnNext").disabled = $("#btnLast").disabled = qi >= queue.rows.length - 1;
+  fitPreview();
+}
+function nav(d){ if(!queue) return; qi = Math.min(queue.rows.length-1, Math.max(0, qi + d)); refreshStation(); }
+function fitPreview(){
+  const wrap = $("#previewWrap"), sc = $("#pscale");
+  if(!wrap || !sc) return;
+  const avail = wrap.clientWidth - 32;
+  const s = Math.min(1, avail / 384);           // 4in @ 96dpi
+  sc.style.transform = `scale(${s})`;
+  sc.style.width = "384px";
+  sc.style.height = (288 * s) + "px";
+}
+window.addEventListener("resize", fitPreview);
+
+// ---------- exports ----------
+function ts(){
+  const d = new Date();
+  return `${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+}
+function download(name, text, mime){
+  const blob = new Blob([text], {type: mime});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportRows(sep, ext, mime){
+  const rows = allRows || generateLocationsData();
+  if(!rows){ toast("No data to export", "err"); return; }
+  const head = ["location","ZG","RZ","ai","bi","ro"].join(sep);
+  const body = rows.map(r => [r.location,r.ZG,r.RZ,r.ai,r.bi,r.ro].join(sep)).join("\n");
+  const name = `locations_${ts()}.${ext}`;
+  download(name, head + "\n" + body, mime);
+  toast(`Saved ${name} — opens in Excel`, "ok");
+}
+function exportZones(){
+  download(`zones_${ts()}.json`, JSON.stringify({lowers: state.lowers, uppers: state.uppers}, null, 2), "application/json");
+  toast("Zone setup exported — import it next time to skip re-typing", "ok");
+}
+function importZones(file){
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const j = JSON.parse(rd.result);
+      if(!j || !Array.isArray(j.lowers) || !Array.isArray(j.uppers)) throw new Error("bad shape");
+      for(const z of [...j.lowers, ...j.uppers]){
+        if(typeof z.zg_rz !== "string" || z.zg_rz.length !== 4 || typeof z.ai_dict !== "object") throw new Error("bad zone");
+      }
+      state.lowers = j.lowers; state.uppers = j.uppers;
+      renderZones();
+      invalidateSequence("Zones imported — generate the sequence.");
+      toast(`Imported ${j.lowers.length} lower + ${j.uppers.length} upper zones`, "ok");
+    }catch(e){ toast("Couldn't read that file — export zones from this app to get the right format", "err"); }
+  };
+  rd.readAsText(file);
+}
+
+// ---------- toast ----------
+let toastTimer;
+function toast(msg, kind){
+  const t = document.createElement("div");
+  t.className = "toast" + (kind ? " " + kind : "");
+  t.textContent = msg;
+  const box = $("#toasts");
+  box.appendChild(t);
+  setTimeout(() => t.remove(), 3400);
+}
+
+// ---------- wire up ----------
+function setType(t){
+  activeType = t;
+  $("#tabLow").classList.toggle("on", t === "lowers");
+  $("#tabUp").classList.toggle("on", t === "uppers");
+  $("#tabLow").setAttribute("aria-selected", t === "lowers");
+  $("#tabUp").setAttribute("aria-selected", t === "uppers");
+}
+$("#tabLow").addEventListener("click", () => setType("lowers"));
+$("#tabUp").addEventListener("click", () => setType("uppers"));
+$("#btnAddAi").addEventListener("click", addAiRow);
+$("#btnSaveZone").addEventListener("click", saveZone);
+$("#zgrz").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g,"").slice(0,4); updateZonePreviewCount(); });
+$("#btnClearZones").addEventListener("click", () => {
+  if(!state.lowers.length && !state.uppers.length) return;
+  state.lowers.length = 0; state.uppers.length = 0;
+  renderZones(); invalidateSequence();
+  toast("All zones cleared", "ok");
+});
+$("#btnGenerate").addEventListener("click", generate);
+$("#btnPrintAll").addEventListener("click", () => { if(allRows) printRows(allRows); });
+$("#btnTxt").addEventListener("click", () => exportRows("\t","txt","text/plain"));
+$("#btnCsv").addEventListener("click", () => exportRows(",","csv","text/csv"));
+$("#btnExport").addEventListener("click", exportZones);
+$("#btnBtw").addEventListener("click", () => $("#fileBtw").click());
+$("#fileBtw").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if(!f) return;
+  const buf = await f.arrayBuffer();
+  applyBtwLayout(new Uint8Array(buf), f.name);
+});
+// drag & drop a .btw anywhere on the page — same as Open .btw
+document.addEventListener("dragover", (e) => { e.preventDefault(); });
+document.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(!f) return;
+  if(!/\.btw$/i.test(f.name)){ toast("Drop a .btw file to load your label design.", "err"); return; }
+  const buf = await f.arrayBuffer();
+  applyBtwLayout(new Uint8Array(buf), f.name);
+});
+renderTplInfo();
+$("#btnImport").addEventListener("click", () => $("#fileImport").click());
+$("#fileImport").addEventListener("change", (e) => { if(e.target.files[0]) importZones(e.target.files[0]); e.target.value = ""; });
+
+$("#btnFirst").addEventListener("click", () => { qi = 0; refreshStation(); });
+$("#btnLast").addEventListener("click", () => { if(queue){ qi = queue.rows.length-1; refreshStation(); } });
+$("#btnPrev").addEventListener("click", () => nav(-1));
+$("#btnNext").addEventListener("click", () => nav(1));
+$("#gotoIdx").addEventListener("change", (e) => {
+  if(!queue) return;
+  const v = parseInt(e.target.value,10);
+  if(!isNaN(v)){ qi = Math.min(queue.rows.length-1, Math.max(0, v-1)); refreshStation(); }
+  e.target.value = "";
+});
+$("#selFormat").addEventListener("change", (e) => { settings.format = e.target.value; refreshStation(); });
+$("#selArrow").addEventListener("change", (e) => { settings.arrow = e.target.value; refreshStation(); });
+$("#btnDirectCur").addEventListener("click", () => { if(queue) directPrintRows([queue.rows[qi]]); });
+$("#btnDirectRest").addEventListener("click", () => { if(queue) directPrintRows(queue.rows.slice(qi)); });
+$("#btnDirectSection").addEventListener("click", () => { if(queue) directPrintRows(queue.rows); });
+
+document.addEventListener("keydown", (e) => {
+  if(!queue || $("#stMain").hidden) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if(tag === "input" || tag === "select" || tag === "textarea") return;
+  if(e.key === "ArrowLeft"){ nav(-1); e.preventDefault(); }
+  else if(e.key === "ArrowRight"){ nav(1); e.preventDefault(); }
+});
+
+$("#btnExample").addEventListener("click", () => {
+  if((state.lowers.length || state.uppers.length) && !window.confirm("Replace your current zones with the example?")) return;
+  state.lowers = [{ zg_rz:"3101", ai_dict:{ 1:{bi:[1,10],ro:[1,2]}, 2:{bi:[1,10],ro:[1,2]} } }];
+  state.uppers = [{ zg_rz:"3201", ai_dict:{ 1:{bi:[1,10],ro:[3,4]}, 2:{bi:[1,10],ro:[3,4]} } }];
+  renderZones(); generate();
+  toast("Example loaded — 80 labels across 6 sections", "ok");
+});
+
+// init
+addAiRow();
+renderZones();
+</script>
+</body>
+</html>
